@@ -16,8 +16,8 @@ import { InlineMarkdown } from '@/ds/InlineMarkdown/InlineMarkdown'
 import { firstPreviewLine } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
+import { SxClasses, type ClassOf } from '@/ds/SxClasses'
 import { capitalisedName } from '@/ds/capitalisedName'
-import { CAN_HOVER, CANNOT_HOVER } from '@/ds/hover'
 import {
   Campaign,
   ExpandMore,
@@ -30,8 +30,20 @@ import {
 } from '@/ds/icons'
 import { CHEVRON_TURN } from '@/ds/motion'
 import { rem } from '@/ds/rem'
-import { skipOffScreen } from '@/ds/skipOffScreen'
 import { tabularNums } from '@/ds/text'
+
+import {
+  AVATAR_SIZE,
+  BESIDE_CHEVRON_ROOM,
+  buttonSx,
+  kindBadgeSx,
+  LOOK,
+  menuSx,
+  nameSx,
+  previewSx,
+  rowSx,
+  timeSx
+} from './rowLooks'
 
 export type RoomKindBadge =
   'space' | 'channel' | 'public' | 'broadcast' | 'voice' | 'forum'
@@ -46,8 +58,6 @@ const KIND_ICONS = {
   voice: Mic,
   forum: Lightbulb
 } satisfies Record<RoomKindBadge, unknown>
-
-const tint = (colour: string): string => `linear-gradient(${colour}, ${colour})`
 
 export interface RoomRowProps {
   name: string
@@ -93,20 +103,8 @@ export interface RoomRowProps {
 }
 
 export const LEVEL_INDENT = 3
-export const ROW_PILL = {
-  borderTopLeftRadius: '12px',
-  borderTopRightRadius: '12px',
-  borderBottomLeftRadius: '12px',
-  borderBottomRightRadius: '12px'
-}
-const MENU_BUTTON_WIDTH = 32
-const BESIDE_CHEVRON_ROOM = 9
 const THREAD_ICON_ROOM = 3
-const AVATAR_SIZE = { top: 48, child: 32 }
 const DENSE_AVATAR_SIZE = { top: 32, child: 24 }
-const CORNER = { position: 'absolute', right: -2, bottom: -2 } as const
-
-export const ROW_LINE = { left: 32 + AVATAR_SIZE.top, right: 24 } as const
 
 export const roomAvatarSize = (depth: number, isDense: boolean): number => {
   const sizes = isDense ? DENSE_AVATAR_SIZE : AVATAR_SIZE
@@ -321,95 +319,89 @@ function SummaryLine({
   )
 }
 
+const KIND_ICON_SIZE: Record<number, number> = { 20: 14, 16: 12, 14: 9 }
+
+const kindBadgeSize = (depth: number, isDense: boolean): number =>
+  roomAvatarSize(depth, isDense) >= AVATAR_SIZE.top ? 20 : isDense ? 16 : 14
+
 function KindBadge({
   kind,
-  depth,
-  isDense
+  size,
+  className
 }: {
   kind: RoomKindBadge
-  depth: number
-  isDense: boolean
+  size: number
+  className: string
 }): ReactElement {
-  const palette = useTheme().vars.palette
-  const isLarge = roomAvatarSize(depth, isDense) >= AVATAR_SIZE.top
-  const size = isLarge ? 20 : isDense ? 16 : 14
-  const iconSize = isLarge ? 14 : isDense ? 12 : 9
   return (
-    <Box
+    <div
       aria-hidden
       data-testid="room-kind-badge"
       data-kind={kind}
-      sx={{
-        ...CORNER,
-        width: size,
-        height: size,
-        borderRadius: '50%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: 'text.secondary',
-        backgroundColor: 'background.paper',
-        [CAN_HOVER]: {
-          '.MuiListItemButton-root:hover &': {
-            backgroundImage: tint(palette.action.hover)
-          },
-          '.MuiListItemButton-root.Mui-selected:hover &': {
-            backgroundImage: tint(palette.action.focus)
-          }
-        },
-        '.MuiListItemButton-root.Mui-selected &, .MuiListItemButton-root.Mui-focusVisible &':
-          { backgroundImage: tint(palette.action.selected) }
-      }}
+      className={className}
     >
-      <Icon icon={KIND_ICONS[kind]} size={iconSize} />
-    </Box>
+      <Icon icon={KIND_ICONS[kind]} size={KIND_ICON_SIZE[size]} />
+    </div>
   )
 }
 
-export function RoomRow({
-  name,
-  query = '',
-  previewQuery,
-  avatar,
-  isDense = false,
-  time,
-  sender,
-  preview,
-  isPreviewPlain,
-  media,
-  tick,
-  mutedLabel,
-  pinnedLabel,
-  encryptedLabel,
-  assistantLabel,
-  nameMark,
-  unreadCount,
-  hasMention,
-  threadLabel,
-  isMarkedUnread = false,
-  isSelected,
-  onOpen,
-  isBusy,
-  unreadLabel,
-  menu,
-  action,
-  kind,
-  depth = 0,
-  expander,
-  detail,
-  draft,
-  summary,
-  isNameBold = false,
-  optionId,
-  participants,
-  isPressed,
-  selection,
-  onSelect,
-  selectId,
-  'data-testid': testId
-}: RoomRowProps): ReactElement {
-  const theme = useTheme()
-  const palette = theme.vars.palette
+const textClass = (
+  variant: 'body2' | 'caption',
+  ...classes: (string | undefined)[]
+): string =>
+  ['MuiTypography-root', `MuiTypography-${variant}`, ...classes]
+    .filter(Boolean)
+    .join(' ')
+
+export function RoomRow(props: RoomRowProps): ReactElement {
+  return <SxClasses>{classOf => drawRow(props, classOf)}</SxClasses>
+}
+
+function drawRow(
+  {
+    name,
+    query = '',
+    previewQuery,
+    avatar,
+    isDense = false,
+    time,
+    sender,
+    preview,
+    isPreviewPlain,
+    media,
+    tick,
+    mutedLabel,
+    pinnedLabel,
+    encryptedLabel,
+    assistantLabel,
+    nameMark,
+    unreadCount,
+    hasMention,
+    threadLabel,
+    isMarkedUnread = false,
+    isSelected,
+    onOpen,
+    isBusy,
+    unreadLabel,
+    menu,
+    action,
+    kind,
+    depth = 0,
+    expander,
+    detail,
+    draft,
+    summary,
+    isNameBold = false,
+    optionId,
+    participants,
+    isPressed,
+    selection,
+    onSelect,
+    selectId,
+    'data-testid': testId
+  }: RoomRowProps,
+  classOf: ClassOf
+): ReactElement {
   const isBesideChevron = Boolean(expander && !expander.isOpen && !selection)
   const hasThread = threadLabel !== undefined
   const isCounted = unreadCount > 0 || hasMention
@@ -417,7 +409,7 @@ export function RoomRow({
   const isUnread = isCounted || hasThread || isDot
   const besideRoom =
     BESIDE_CHEVRON_ROOM + (hasThread && isCounted ? THREAD_ICON_ROOM : 0)
-  const detailSize = isDense ? rem(11) : rem(13)
+  const detailSize = isDense ? 11 : 13
   const badge = isUnread ? (
     <UnreadMarks
       threadLabel={threadLabel}
@@ -463,70 +455,43 @@ export function RoomRow({
           : { 'aria-current': isSelected ? 'page' : undefined })}
       aria-pressed={selection ? undefined : isPressed}
       aria-busy={isBusy}
-      sx={{
-        gap: 1,
-        pl: 2 + depth * LEVEL_INDENT,
-        pr:
+      className={classOf(
+        buttonSx(
+          2 + depth * LEVEL_INDENT,
           isBesideChevron && isUnread
             ? besideRoom
             : expander && !selection
               ? 6
               : 2,
-        py: 0.5,
-        minHeight: isDense ? 36 : depth > 0 ? 36 : 48,
-        ...ROW_PILL,
-        alignItems: 'center',
-        WebkitTouchCallout: 'none',
-        [CANNOT_HOVER]: { userSelect: 'none' },
-        '&.Mui-selected': { backgroundColor: palette.action.selected },
-        '&[aria-busy="true"]': {
-          cursor: 'progress',
-          opacity: theme.palette.action.disabledOpacity
-        },
-        [CAN_HOVER]: {
-          '&.Mui-selected:hover': { backgroundColor: palette.action.focus }
-        }
-      }}
+          isDense || depth > 0 ? 36 : 48
+        )
+      )}
     >
-      <Box
-        data-testid="room-avatar"
-        sx={{ position: 'relative', flexShrink: 0, display: 'flex' }}
-      >
+      <div data-testid="room-avatar" className={classOf(LOOK.avatar)}>
         {avatar ?? (
           <NameAvatar size={roomAvatarSize(depth, isDense)} name={name} />
         )}
         {kind ? (
-          <KindBadge kind={kind} depth={depth} isDense={isDense} />
+          <KindBadge
+            kind={kind}
+            size={kindBadgeSize(depth, isDense)}
+            className={classOf(kindBadgeSx(kindBadgeSize(depth, isDense)))}
+          />
         ) : null}
-      </Box>
-      <Box data-row-text sx={{ flex: 1, minWidth: 0 }}>
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'baseline',
-            gap: 1,
-            fontSize: rem(14),
-            lineHeight: 1.2
-          }}
-        >
-          <Typography
-            variant="body2"
-            component="div"
-            noWrap
+      </div>
+      <div data-row-text className={classOf(LOOK.text)}>
+        <div className={classOf(LOOK.firstLine)}>
+          <div
             data-testid="room-name"
             dir="auto"
-            className={capitalisedName(name)}
-            sx={{
-              minWidth: 0,
-              fontSize: rem(14),
-              fontWeight: isNameBold ? 700 : 500,
-              letterSpacing: '0.25px',
-              color: 'text.primary',
-              ...(!hasDetails && { alignSelf: 'center' })
-            }}
+            className={textClass(
+              'body2',
+              capitalisedName(name),
+              classOf(nameSx(isNameBold, !hasDetails))
+            )}
           >
             <Highlight text={name} query={query} />
-          </Typography>
+          </div>
           {nameMark}
           {assistantLabel ? (
             <AssistantMark
@@ -536,49 +501,31 @@ export function RoomRow({
             />
           ) : null}
           {encryptedLabel ? (
-            <Box
-              component="span"
+            <span
               role="img"
               aria-label={encryptedLabel}
               data-testid="room-encrypted"
-              sx={{
-                display: 'inline-flex',
-                flexShrink: 0,
-                alignSelf: 'center',
-                color: 'text.secondary'
-              }}
+              className={classOf(LOOK.mark)}
             >
               <Icon icon={Key} size={STATUS_ICON_SIZE} />
-            </Box>
+            </span>
           ) : null}
           {pinnedLabel ? (
-            <Box
-              component="span"
+            <span
               role="img"
               aria-label={pinnedLabel}
               data-testid="room-pinned"
-              sx={{
-                display: 'inline-flex',
-                flexShrink: 0,
-                alignSelf: 'center',
-                color: 'action.active'
-              }}
+              className={classOf(LOOK.activeMark)}
             >
               <Icon icon={Pin} size={STATUS_ICON_SIZE} />
-            </Box>
+            </span>
           ) : null}
           {mutedLabel ? (
-            <Box
-              component="span"
+            <span
               role="img"
               aria-label={mutedLabel}
               data-testid="room-muted"
-              sx={{
-                display: 'inline-flex',
-                flexShrink: 0,
-                alignSelf: 'center',
-                color: 'action.active'
-              }}
+              className={classOf(LOOK.activeMark)}
             >
               <VolumeOff
                 width={STATUS_ICON_SIZE}
@@ -586,36 +533,21 @@ export function RoomRow({
                 fill="currentColor"
                 aria-hidden
               />
-            </Box>
+            </span>
           ) : null}
           {time && !isUnread ? (
-            <Typography
-              variant="caption"
-              color="text.secondary"
+            <span
               data-testid="room-time"
               data-gives-way
-              sx={{
-                flexShrink: 0,
-                ml: 'auto',
-                fontWeight: 500,
-                color: palette.text.secondary,
-                fontSize: detailSize,
-                ...tabularNums
-              }}
+              className={textClass('caption', classOf(timeSx(detailSize)))}
             >
               {time}
-            </Typography>
+            </span>
           ) : null}
-        </Box>
+        </div>
         {hasDetails ? (
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: 1
-            }}
-          >
-            <Box sx={{ flex: 1, minWidth: 0 }}>
+          <div className={classOf(LOOK.secondLine)}>
+            <div className={classOf(LOOK.text)}>
               {detail ? (
                 <Typography
                   variant="caption"
@@ -623,28 +555,23 @@ export function RoomRow({
                   color="text.secondary"
                   noWrap
                   data-testid="room-row-detail"
-                  sx={{ fontStyle: 'italic', color: palette.text.secondary }}
+                  sx={{ fontStyle: 'italic', color: 'text.secondary' }}
                 >
                   {detail}
                 </Typography>
               ) : null}
               {draft && !detail ? <DraftLine {...draft} /> : null}
               {summary && !hasNote ? (
-                <SummaryLine {...summary} fontSize={detailSize} />
+                <SummaryLine {...summary} fontSize={rem(detailSize)} />
               ) : null}
               {participants && !hasNote ? participants : null}
               {(sender ?? preview) && !hasNote && !participants ? (
-                <Typography
-                  variant="caption"
-                  component="div"
-                  color="text.secondary"
-                  noWrap
-                  className={sender ? capitalisedName(sender) : undefined}
-                  sx={{
-                    fontWeight: 500,
-                    color: palette.text.secondary,
-                    fontSize: detailSize
-                  }}
+                <div
+                  className={textClass(
+                    'caption',
+                    sender ? capitalisedName(sender) : undefined,
+                    classOf(previewSx(detailSize))
+                  )}
                 >
                   {sender ? (
                     <span>
@@ -653,21 +580,16 @@ export function RoomRow({
                     </span>
                   ) : null}
                   {media ? (
-                    <Box
-                      component="span"
+                    <span
                       aria-hidden
                       data-testid="room-preview-media"
-                      sx={{
-                        display: 'inline-flex',
-                        verticalAlign: 'text-bottom',
-                        mr: 0.5
-                      }}
+                      className={classOf(LOOK.media)}
                     >
                       <Icon
                         icon={media === 'image' ? Image : Videos}
                         size={14}
                       />
-                    </Box>
+                    </span>
                   ) : null}
                   {preview ? (
                     <span data-testid="room-preview">
@@ -680,17 +602,17 @@ export function RoomRow({
                       )}
                     </span>
                   ) : null}
-                </Typography>
+                </div>
               ) : null}
-            </Box>
+            </div>
             {tick && !isUnread ? (
-              <Box component="span" data-gives-way sx={{ display: 'flex' }}>
+              <span data-gives-way className={classOf(LOOK.tick)}>
                 <ReadTicks {...tick} />
-              </Box>
+              </span>
             ) : null}
-          </Box>
+          </div>
         ) : null}
-      </Box>
+      </div>
       {isBesideChevron ? null : badge}
       {selection ? (
         <Box
@@ -709,89 +631,31 @@ export function RoomRow({
       ) : null}
     </ListItemButton>
   )
-  const menuRoom = `${String(MENU_BUTTON_WIDTH * ((menu ? 1 : 0) + (action ? 1 : 0)))}px`
   return (
-    <Box
-      component="li"
+    <li
       role={optionId ? 'presentation' : undefined}
-      sx={{
-        listStyle: 'none',
-        position: 'relative',
-        px: '8px',
-        ...skipOffScreen(roomRowHeight(depth, isDense)),
-        ...(depth === 0 &&
-          !isDense && {
-            'li + &::before': {
-              content: '""',
-              position: 'absolute',
-              top: 0,
-              ...ROW_LINE,
-              borderTop: 1,
-              borderColor: 'divider'
-            }
-          }),
-        '& [data-row-menu]': { opacity: 0 },
-        '& [data-row-menu]:has(:focus-visible), & [data-row-menu]:has([data-open="true"])':
-          { opacity: 1, pointerEvents: 'auto' },
-        '&:has([data-row-menu] :focus-visible) [data-gives-way], &:has([data-row-menu] [data-open="true"]) [data-gives-way]':
-          { visibility: 'hidden' },
-        '&:has([data-row-menu] :focus-visible) [data-row-text] ~ [data-gives-way], &:has([data-row-menu] [data-open="true"]) [data-row-text] ~ [data-gives-way]':
-          { display: 'none' },
-        '&:has([data-row-menu] :focus-visible) [data-row-text], &:has([data-row-menu] [data-open="true"]) [data-row-text]':
-          { pr: menuRoom },
-        [CANNOT_HOVER]: {
-          '& [data-row-menu]': { opacity: 1 },
-          '& [data-row-more]:not(:has([data-open="true"]))': {
-            display: 'none'
-          },
-          '&:has([data-row-action]) [data-row-text]': {
-            pr: `${String(MENU_BUTTON_WIDTH)}px`
-          },
-          '&:has([data-row-action]) [data-row-text] ~ [data-gives-way]': {
-            mr: `${String(MENU_BUTTON_WIDTH)}px`
-          },
-          '&:has([data-beside-chevron] [data-gives-way]) [data-row-menu]': {
-            right: `${String(besideRoom * 8 + 4)}px`
-          }
-        },
-        [CAN_HOVER]: {
-          '&:hover [data-row-menu]': { opacity: 1 },
-          '&:hover:has([data-row-menu]) [data-gives-way]': {
-            visibility: 'hidden'
-          },
-          '&:hover:has([data-row-menu]) [data-row-text] ~ [data-gives-way]': {
-            display: 'none'
-          },
-          '&:hover:has([data-row-menu]) [data-row-text]': { pr: menuRoom },
-          ...(isBesideChevron &&
-            besideRoom > BESIDE_CHEVRON_ROOM && {
-              '&:hover:has([data-row-menu]) .MuiListItemButton-root, &:has([data-row-menu] :focus-visible) .MuiListItemButton-root, &:has([data-row-menu] [data-open="true"]) .MuiListItemButton-root':
-                { pr: BESIDE_CHEVRON_ROOM }
-            })
-        }
-      }}
+      className={classOf(
+        rowSx(
+          depth === 0 && !isDense,
+          roomRowHeight(depth, isDense),
+          (menu ? 1 : 0) + (action ? 1 : 0),
+          isBesideChevron,
+          besideRoom
+        )
+      )}
     >
       {row}
       {(menu || action) && !selection ? (
-        <Box
-          data-row-menu
-          sx={{
-            display: 'flex',
-            position: 'absolute',
-            right: expander ? 52 : 20,
-            top: '50%',
-            transform: 'translateY(-50%)'
-          }}
-        >
+        <div data-row-menu className={classOf(menuSx(expander ? 52 : 20))}>
           {action ? (
-            <Box sx={{ display: 'contents' }} data-row-action>
+            <div className={classOf(LOOK.contents)} data-row-action>
               {action}
-            </Box>
+            </div>
           ) : null}
-          <Box sx={{ display: 'contents' }} data-row-more>
+          <div className={classOf(LOOK.contents)} data-row-more>
             {menu}
-          </Box>
-        </Box>
+          </div>
+        </div>
       ) : null}
       {expander && !selection ? (
         <SpaceChevron
@@ -799,7 +663,7 @@ export function RoomRow({
           badge={isBesideChevron ? badge : null}
         />
       ) : null}
-    </Box>
+    </li>
   )
 }
 

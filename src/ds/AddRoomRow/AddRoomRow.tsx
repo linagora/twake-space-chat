@@ -3,7 +3,8 @@ import { type ReactElement } from 'react'
 import { Icon, Plus } from '@linagora/twake-icons'
 import { Box, ListItemButton, useTheme } from '@linagora/twake-mui'
 
-import { LEVEL_INDENT, ROW_PILL, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
+import { LEVEL_INDENT, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
+import { ROW_PILL } from '@/ds/RoomRow/rowLooks'
 import { rem } from '@/ds/rem'
 
 export function AddRoomRow({
