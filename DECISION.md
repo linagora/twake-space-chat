@@ -4176,12 +4176,6 @@ On twake.app this client takes the host of the Flutter one, which serves under `
 - Send exactly one target, a Matrix `userId` or an `email` resolved through the same ToM lookup as D924.
 - **Risk**. An allowed client can create a DM and invite its recipient by opening the intent without a confirmation click. The CSP allows the configured Mail, Calendar and Space origins and Chat itself. The direct-chat handshake also requires the stack's `frameAncestors`.
 
-## D964. A video leaves with its index first (asked by Clément, 2026-12-21; completes D526)
-
-- The homeserver ignores `Range`: a `.mov` or `.mp4` whose `moov` follows its media plays only once downloaded whole. `uploadAttachment` moves it first, no re-encoding, in a clear room only. In any doubt the file leaves unchanged. Videos already sent stay slow.
-- **Matrix spec** (D418): not concerned.
-- `src/domain/videoIndex.ts`.
-
 ## D965. The CI is one job on a GitHub runner (asked by Clément, 2026-12-21; updates D922, reverses D881, D882, D911, D935)
 
 The `linagora` runners are shared by the organisation: in seven days this repository sent them about 2,480 CI jobs, 235 hours, up to 37 at once. Each push of a pull request took nine, and each of the nine installed the project again to run one spec file at a time.
@@ -4249,7 +4243,6 @@ In the tab alone (`isTeamsTab`): elsewhere Chat keeps its screens and its words.
 
 ## D972. A reload shows the last room list until the first sync (proposed, 2026-12-31; updates D518)
 
-- **Shown**: names, avatars, order, folds and active row of the last list, in place of the splash and the skeleton. Never a count, a badge, a time nor a preview: D518 stays for these. A row pressed then is the address the app opens on.
-- **Kept**: `twake-chat.rooms:<account>` in `localStorage`, 40 rows. Room names only, which Matrix does not encrypt (as `contact-names` does); no word of a message, encrypted or not. Written once settled and when the page hides, never at a refresh.
-- **Dropped**: with the account, and at once on a 401. Never read nor written under `/embed/` or `/intents`; not shown in the tab of Teams, which has no bars (D970).
-- `src/app/lastRooms.ts`, `src/ui/StartingScreen.tsx`.
+- **Shown**: names, avatars and order of the last list. Never a count, a time nor a preview (D518).
+- **Kept**: 40 rows per account in `localStorage`. Room names, which Matrix does not encrypt; no word of a message.
+- **Dropped**: with the account, and at once on a 401. Never used under `/embed/`, `/intents` nor in the tab of Teams.

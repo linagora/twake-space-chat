@@ -8851,3 +8851,9 @@ The « + » of the Modern and of the Compact composer opens a panel of actions a
 - The field keeps a 24 px radius at every height; only its height animates (200 ms), measured from its content (`useMeasuredHeight`). The content sits at the bottom of the clipped box, so the input line never moves; popups stay outside the clip. « + », microphone and Send stay at the bottom at every height.
 - The « + » keeps its Plus and turns 45° while open. The Scribe star stays still while its options are open (`AssistantIcon isStill`).
 - No transition with reduced motion; Modern unchanged. Matrix spec (D418): not concerned.
+
+## D964. A video leaves with its index first (asked by Clément, 2026-12-21; completes D526)
+
+- The homeserver ignores `Range`: a `.mov` or `.mp4` whose `moov` follows its media plays only once downloaded whole. `uploadAttachment` moves it first, no re-encoding, in a clear room only. In any doubt the file leaves unchanged. Videos already sent stay slow.
+- **Matrix spec** (D418): not concerned.
+- `src/domain/videoIndex.ts`.

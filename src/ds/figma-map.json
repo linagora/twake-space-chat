@@ -728,5 +728,13 @@
   "VoteButton": {
     "status": "no-figma",
     "note": "Chat only (forum, D949): the arrow over the count, drawn in its mockup"
+  },
+  "BarPlaceholder": {
+    "status": "no-figma",
+    "note": "Chat only: the empty place of the Twake bar while the session starts"
+  },
+  "PendingLine": {
+    "status": "no-figma",
+    "note": "Chat only: the line under the name of a room not read yet"
   }
 }
