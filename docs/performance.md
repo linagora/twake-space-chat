@@ -31,7 +31,23 @@ component its index names would ship: 642 → 556 kB gzip (DECISION.md D649).
 Inter is a woff2 (344 kB, was an 859 kB TTF), preloaded in `index.html`,
 cached 30 days. `npm run build` writes a `.gz` (level 9) next to each text
 file (`scripts/precompress.mjs`) and nginx serves it with `gzip_static`; the
-rest is gzipped on the fly at level 6. The nginx image has no brotli.
+rest is gzipped on the fly at level 6.
+
+The nginx image has no brotli module, so the same script writes the brotli
+files (level 11) of `/static/` and `/assets/mediapipe/` under `dist/br/`, and
+`docker/nginx/default.conf` sends there a client that accepts `br`. It adds
+30 s to the build, most of it for the wasm. The bytes, then a cold load of the
+production build, account `perf` (318 rooms), 10 Mbit/s shared and 40 ms per
+request for the files of the app, 80 ms per request to Synapse, HTTP/1.1,
+8 alternated loads, median and range (2026-12-31):
+
+| | gzip | brotli |
+| --- | --- | --- |
+| Initial JavaScript | 681 kB | 555 kB |
+| Crypto wasm | 2 058 kB | 1 408 kB |
+| First paint, signed in | 908 ms (884–968) | 796 ms (776–808) |
+| Sign-in form, signed out | 1 392 ms (1 354–1 514) | 1 250 ms (1 192–1 274) |
+| First room | 4 887 ms (4 734–5 136) | 4 148 ms (4 092–4 246) |
 
 ## Memory of the media
 
