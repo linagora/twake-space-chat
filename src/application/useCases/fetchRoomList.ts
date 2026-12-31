@@ -1,5 +1,8 @@
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
-import { type ChatRepository } from '@/application/ports/ChatRepository'
+import {
+  type ChatRepository,
+  type RoomListItem
+} from '@/application/ports/ChatRepository'
 import { type RoomList } from '@/application/ports/RoomList'
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { isChatHidden } from '@/domain/deletedChats'
@@ -61,6 +64,43 @@ function hasSomethingToRead({ unread, silentCount }: RoomListEntry): boolean {
   )
 }
 
+type ReadStateEntry = Awaited<
+  ReturnType<RoomList['fetchRoomReadStates']>
+>[number]
+
+// A room the worker did not send again keeps its entry, and its row
+const entriesOf = new WeakMap<
+  RoomListItem,
+  { read: ReadStateEntry | undefined; entry: RoomListEntry }
+>()
+
+function toEntry(
+  item: RoomListItem,
+  read: ReadStateEntry | undefined
+): RoomListEntry {
+  const known = entriesOf.get(item)
+  if (known && known.read === read) return known.entry
+  const { room, lastActivityAt, lastMessage, lastReaction, typing } = item
+  const { flags, ...waiting } = unreadOf(
+    read?.state ?? null,
+    read?.flags ?? NO_FLAGS,
+    room.id
+  )
+  const entry: RoomListEntry = {
+    room,
+    lastActivityAt,
+    lastMessage,
+    lastReaction,
+    typing,
+    notificationLevel: flags.notificationLevel,
+    ...waiting,
+    tag: flags.tag,
+    folders: flags.folders ?? []
+  }
+  entriesOf.set(item, { read, entry })
+  return entry
+}
+
 async function readRoomList(
   roomList: Pick<RoomList, 'fetchRoomList' | 'fetchRoomReadStates'>
 ): Promise<{ all: RoomListEntry[]; knownEmpty: Set<string> }> {
@@ -69,27 +109,10 @@ async function readRoomList(
     roomList.fetchRoomReadStates()
   ])
   const byId = new Map(batch.map(entry => [entry.roomId, entry]))
-  const entries = items.map((item): RoomListEntry => {
-    const { room, lastActivityAt, lastMessage, lastReaction, typing } = item
-    const { flags, ...waiting } = unreadOf(
-      byId.get(room.id)?.state ?? null,
-      byId.get(room.id)?.flags ?? NO_FLAGS,
-      room.id
-    )
-    return {
-      room,
-      lastActivityAt,
-      lastMessage,
-      lastReaction,
-      typing,
-      notificationLevel: flags.notificationLevel,
-      ...waiting,
-      tag: flags.tag,
-      folders: flags.folders ?? []
-    }
-  })
   return {
-    all: entries.sort((a, b) => b.lastActivityAt - a.lastActivityAt),
+    all: items
+      .map(item => toEntry(item, byId.get(item.room.id)))
+      .sort((a, b) => b.lastActivityAt - a.lastActivityAt),
     knownEmpty: new Set(
       items.filter(item => item.isKnownEmpty).map(item => item.room.id)
     )

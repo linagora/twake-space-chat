@@ -1,5 +1,6 @@
 import {
   EventType,
+  ThreadEvent,
   type MatrixClient,
   type MatrixEvent,
   type Room as ClientRoom
@@ -14,6 +15,12 @@ import {
   type RoomList,
   type RoomListProgress
 } from '@/application/ports/RoomList'
+import {
+  type RoomListChanges,
+  type RoomListFeed,
+  type RoomListRow,
+  type RoomListVersion
+} from '@/application/ports/RoomListFeed'
 import { ignoreExpected } from '@/domain/expected'
 import { ROOM_NOTIFICATION_PREFS_TYPE } from '@/domain/extensions'
 import {
@@ -35,36 +42,29 @@ import {
 import { type ThreadPref } from '@/domain/threadFollow'
 
 import { type MatrixNotificationSettings } from './MatrixNotificationSettings'
-import { decryptShown } from './decryptShown'
-import { isKnownEmpty } from './knownEmpty'
+import { RoomRows } from './RoomRows'
+import { nextCallTurn } from './callRing'
 import { localEcho, sameJson } from './localEcho'
 import {
-  getParentSpaceIds,
   getSpaceRooms,
+  indexParentSpaces,
   type SlidingSyncRoomSnapshot
 } from './normalizeSlidingSyncRoom'
 import { readMainState } from './readMainState'
 import {
   fetchLastMessage,
-  findLastActivityTs,
-  findLastMessage,
-  findLastReactionToMe,
   hasHistoryBeyond,
-  readFormerMember,
-  readReplacementRoom,
-  readRoomAvatar,
-  readRoomName,
-  readRoomPreview
+  readReplacementRoom
 } from './readMessages'
 import { readThreadStates } from './readThreadStates'
 import {
   FOLDER_TAG_PREFIX,
   MARKED_UNREAD_TYPES,
   MATRIX_TAGS,
-  directPeerGuess,
   directUserByRoom,
   addDirectRoom,
   readDirectRooms,
+  readDirectFromInvite,
   readDirectFromInvites,
   readMobilePush,
   readSuppressRoomMention,
@@ -72,23 +72,14 @@ import {
   readRoomFolders,
   readRoomTag
 } from './roomFlags'
+import { readRoomListItem } from './roomListItem'
 
 export const ROOM_LIST = 'all'
 export const ROOM_LIST_STEP = 100
 export { ROOM_LIST_AUTO_MAX }
 const ROOM_LIST_STEP_DELAY_MS = 250
 
-function knownEmptyFlag(
-  room: ClientRoom | null,
-  isDirectRoom: boolean,
-  lastEvent: MatrixEvent | undefined
-): { isKnownEmpty: true } | undefined {
-  return room && isDirectRoom && !lastEvent && isKnownEmpty(room)
-    ? { isKnownEmpty: true }
-    : undefined
-}
-
-export class MatrixRoomListReader implements RoomList {
+export class MatrixRoomListReader implements RoomList, RoomListFeed {
   readonly #client: MatrixClient
   readonly #slidingSync: SlidingSync
   readonly #snapshots: ReadonlyMap<string, SlidingSyncRoomSnapshot>
@@ -110,6 +101,7 @@ export class MatrixRoomListReader implements RoomList {
   readonly #suppressHere = new Map<string, boolean>()
   readonly #lastBeyondSync = new Map<string, MatrixEvent | null>()
   #lastBeyondSyncQueue = Promise.resolve()
+  readonly #rows: RoomRows
 
   constructor(
     client: MatrixClient,
@@ -131,6 +123,7 @@ export class MatrixRoomListReader implements RoomList {
     this.#isIgnored = isIgnored
     this.#notify = notify
     this.#isRoomOpening = isRoomOpening
+    this.#rows = this.#watchRows()
   }
 
   saveMoreRooms(): Promise<boolean> {
@@ -191,78 +184,121 @@ export class MatrixRoomListReader implements RoomList {
   }
 
   fetchRoomList(): Promise<readonly RoomListItem[]> {
-    const userId = this.#client.getUserId() ?? ''
     const directRoomIds = this.directRoomIds()
-    const directUsers = directUserByRoom(readDirectRooms(this.#client))
-    const peerOf = (
-      room: ClientRoom | null,
-      known?: string
-    ): string | undefined => known ?? directPeerGuess(room, userId)
-    return Promise.resolve(
-      [...this.#snapshots.entries()]
-        // Invitations are listed apart (RoomManagement), left rooms not at all
-        .filter(([roomId]) => {
-          const room = this.#client.getRoom(roomId)
-          const membership = room?.getMyMembership()
-          if (membership !== undefined && membership !== 'join') return false
-          const next = room ? readReplacementRoom(room) : null
-          return (
-            next === null ||
-            this.#client.getRoom(next)?.getMyMembership() !== 'join'
-          )
+    const readItem = this.#itemReader(roomId => directRoomIds.has(roomId))
+    return Promise.resolve(this.#listedRoomIds().map(readItem))
+  }
+
+  fetchRoomListChanges(
+    since: RoomListVersion | null
+  ): Promise<RoomListChanges> {
+    return Promise.resolve(this.#rows.fetchChanges(since))
+  }
+
+  dropRows(roomId?: string): void {
+    this.#rows.drop(roomId)
+  }
+
+  #watchRows(): RoomRows {
+    const threads = [
+      ThreadEvent.New,
+      ThreadEvent.Update,
+      ThreadEvent.NewReply,
+      ThreadEvent.Delete
+    ] as const
+    const watched = new WeakSet<ClientRoom>()
+    const watch = (room: ClientRoom): void => {
+      if (watched.has(room)) return
+      watched.add(room)
+      for (const name of threads)
+        room.on(name, () => {
+          this.dropRows(room.roomId)
         })
-        .map(([roomId, snapshot]) => {
+    }
+    return new RoomRows({
+      roomIds: () => this.#listedRoomIds(),
+      accountInputs: () => [
+        this.#client.pushRules,
+        this.#client.getAccountData(EventType.PushRules),
+        this.#client.getAccountData(EventType.Direct),
+        this.#client.getAccountData(EventType.IgnoredUserList),
+        this.#client.getAccountData(ROOM_NOTIFICATION_PREFS_TYPE)
+      ],
+      roomInputs: () => {
+        const parentsOf = indexParentSpaces(this.#snapshots)
+        return roomId => {
           const room = this.#client.getRoom(roomId)
-          const lastEvent = room
-            ? (findLastMessage(room, this.#isIgnored) ??
-              (snapshot.room.isSpace
-                ? undefined
-                : this.#lastMessageBeyondSync(room)))
-            : undefined
-          if (lastEvent) decryptShown(this.#client, [lastEvent])
-          const isDirectRoom =
-            directRoomIds.has(roomId) || snapshot.room.kind === 'direct'
-          const replacedBy = room ? readReplacementRoom(room) : null
+          const timeline = room?.getLiveTimeline()
+          return [
+            room,
+            timeline,
+            timeline?.getEvents().length,
+            this.#snapshots.get(roomId),
+            parentsOf(roomId).join(' ')
+          ]
+        }
+      },
+      readRow: () => {
+        const direct = directUserByRoom(readDirectRooms(this.#client))
+        const readItem = this.#itemReader(
+          roomId => direct.has(roomId) || this.#isInvitedDirect(roomId)
+        )
+        return roomId => {
+          const room = this.#client.getRoom(roomId)
+          if (room) watch(room)
           return {
-            room: {
-              ...snapshot.room,
-              name: room
-                ? readRoomName(room, snapshot.room.name)
-                : snapshot.room.name,
-              kind: isDirectRoom ? 'direct' : snapshot.room.kind,
-              ...(isDirectRoom && peerOf(room, directUsers.get(roomId))
-                ? { directUserId: peerOf(room, directUsers.get(roomId)) }
-                : {}),
-              ...(snapshot.hasName ? { hasName: true } : {}),
-              avatarUrl: room ? readRoomAvatar(room) : null,
-              ...(replacedBy ? { replacedBy } : {}),
-              ...(isDirectRoom &&
-              (snapshot.isEmpty === true || (room && readFormerMember(room)))
-                ? { isPeerGone: true }
-                : {}),
-              parentSpaceIds: getParentSpaceIds(this.#snapshots, roomId)
+            row: {
+              item: readItem(roomId),
+              readState: this.#readStateAndFlags(roomId)
             },
-            lastActivityAt:
-              (room && findLastActivityTs(room, lastEvent, this.#isIgnored)) ??
-              snapshot.room.createdAt ??
-              0,
-            lastMessage:
-              room && lastEvent
-                ? readRoomPreview(lastEvent, room, userId)
-                : null,
-            lastReaction: room
-              ? findLastReactionToMe(room, userId, lastEvent, this.#isIgnored)
-              : null,
-            ...knownEmptyFlag(room, isDirectRoom, lastEvent),
-            typing: room
-              ? room
-                  .getMembers()
-                  .filter(member => member.typing && member.userId !== userId)
-                  .map(member => ({ userId: member.userId, name: member.name }))
-              : []
+            until: room ? nextCallTurn(room, Date.now()) : Infinity
           }
-        })
-    )
+        }
+      }
+    })
+  }
+
+  #isInvitedDirect(roomId: string): boolean {
+    const room = this.#client.getRoom(roomId)
+    const other = room
+      ? readDirectFromInvite(room, this.#client.getUserId())
+      : undefined
+    if (other === undefined) return false
+    this.#repairDirect([[roomId, other]])
+    return true
+  }
+
+  // Invitations are listed apart (RoomManagement), left rooms not at all
+  #listedRoomIds(): string[] {
+    return [...this.#snapshots.keys()].filter(roomId => {
+      const room = this.#client.getRoom(roomId)
+      const membership = room?.getMyMembership()
+      if (membership !== undefined && membership !== 'join') return false
+      const next = room ? readReplacementRoom(room) : null
+      return (
+        next === null ||
+        this.#client.getRoom(next)?.getMyMembership() !== 'join'
+      )
+    })
+  }
+
+  #itemReader(
+    isDirect: (roomId: string) => boolean
+  ): (roomId: string) => RoomListItem {
+    const directUsers = directUserByRoom(readDirectRooms(this.#client))
+    const parentsOf = indexParentSpaces(this.#snapshots)
+    return roomId => {
+      const snapshot = this.#snapshots.get(roomId)
+      if (!snapshot) throw new Error('A listed room has no snapshot')
+      return readRoomListItem(this.#client.getRoom(roomId), snapshot, {
+        client: this.#client,
+        isIgnored: this.#isIgnored,
+        isDirect: isDirect(roomId) || snapshot.room.kind === 'direct',
+        knownPeer: directUsers.get(roomId),
+        parentSpaceIds: parentsOf(roomId),
+        lastMessageBeyondSync: room => this.#lastMessageBeyondSync(room)
+      })
+    }
   }
 
   #lastMessageBeyondSync(room: ClientRoom): MatrixEvent | undefined {
@@ -317,6 +353,10 @@ export class MatrixRoomListReader implements RoomList {
   }
 
   fetchRoomFlags(roomId: string): Promise<RoomFlags> {
+    return Promise.resolve(this.#flags(roomId))
+  }
+
+  #flags(roomId: string): RoomFlags {
     const room = this.#client.getRoom(roomId)
     const marked = MARKED_UNREAD_TYPES.map(type =>
       room?.getAccountData(type)?.getContent()
@@ -335,7 +375,7 @@ export class MatrixRoomListReader implements RoomList {
       sameJson
     )
     if (folders.isEchoed) this.#folders.delete(roomId)
-    return Promise.resolve({
+    return {
       notificationLevel: readNotificationLevel(
         this.#notifications.pushRules(),
         roomId
@@ -344,7 +384,7 @@ export class MatrixRoomListReader implements RoomList {
       tag: tag.value,
       folders: folders.value,
       ...this.#notificationFlags(roomId)
-    })
+    }
   }
 
   #notificationFlags(
@@ -535,47 +575,46 @@ export class MatrixRoomListReader implements RoomList {
   }
 
   fetchRoomReadState(roomId: string): Promise<RoomReadState | null> {
+    return Promise.resolve(this.#readState(roomId))
+  }
+
+  #readState(roomId: string): RoomReadState | null {
     const readState = this.#snapshots.get(roomId)?.readState
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
-    if (!readState) return Promise.resolve(null)
-    return Promise.resolve(
-      room && userId
-        ? {
-            ...readState,
-            main: readMainState(
-              room,
-              userId,
-              this.#readMarks.get(roomId)?.get(MAIN_TIMELINE) ?? null,
-              this.#isIgnored
-            ),
-            threads: readThreadStates(
-              room,
-              userId,
-              this.#readMarks.get(roomId),
-              this.#threadPrefs(roomId),
-              this.#isIgnored,
-              this.followsAllThreads(roomId)
-            )
-          }
-        : readState
-    )
+    if (!readState) return null
+    return room && userId
+      ? {
+          ...readState,
+          main: readMainState(
+            room,
+            userId,
+            this.#readMarks.get(roomId)?.get(MAIN_TIMELINE) ?? null,
+            this.#isIgnored
+          ),
+          threads: readThreadStates(
+            room,
+            userId,
+            this.#readMarks.get(roomId),
+            this.#threadPrefs(roomId),
+            this.#isIgnored,
+            this.followsAllThreads(roomId)
+          )
+        }
+      : readState
   }
 
-  async fetchRoomReadStates(): Promise<
-    readonly {
-      roomId: string
-      state: RoomReadState | null
-      flags: RoomFlags
-    }[]
-  > {
-    const items = await this.fetchRoomList()
-    return Promise.all(
-      items.map(async ({ room }) => ({
-        roomId: room.id,
-        state: await this.fetchRoomReadState(room.id),
-        flags: await this.fetchRoomFlags(room.id)
-      }))
+  #readStateAndFlags(roomId: string): RoomListRow['readState'] {
+    return {
+      roomId,
+      state: this.#readState(roomId),
+      flags: this.#flags(roomId)
+    }
+  }
+
+  fetchRoomReadStates(): Promise<readonly RoomListRow['readState'][]> {
+    return Promise.resolve(
+      this.#listedRoomIds().map(roomId => this.#readStateAndFlags(roomId))
     )
   }
 }

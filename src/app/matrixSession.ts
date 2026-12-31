@@ -38,8 +38,8 @@ import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type Diagnostics } from '@/application/ports/Diagnostics'
 import { type DriveSaves } from '@/application/ports/DriveSaves'
-import { type Forum } from '@/application/ports/Forum'
 import { type Encryption } from '@/application/ports/Encryption'
+import { type Forum } from '@/application/ports/Forum'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
 import { type OpenIdToken } from '@/application/ports/OpenId'
@@ -48,6 +48,7 @@ import { type Polls } from '@/application/ports/Polls'
 import { type Presence } from '@/application/ports/Presence'
 import { type PushPusher } from '@/application/ports/PushPusher'
 import { type RoomList } from '@/application/ports/RoomList'
+import { type RoomListFeed } from '@/application/ports/RoomListFeed'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type ScheduledMessages } from '@/application/ports/ScheduledMessages'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
@@ -76,7 +77,7 @@ export interface MatrixServices {
   driveSaves: DriveSaves
   notificationRules: NotificationRules
   accountPrefs: AccountPrefs
-  roomList: RoomList
+  roomList: RoomList & RoomListFeed
   roomManagement: RoomManagement
   encryption: Encryption
   verification: Verification
