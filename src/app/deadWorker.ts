@@ -28,12 +28,10 @@ export async function withTimeout<T>(
   }
 }
 
-async function pageReaches(homeserverUrl: string): Promise<boolean> {
+async function pageReaches(url: string, init?: RequestInit): Promise<boolean> {
   try {
     const response = await withTimeout(
-      fetch(`${homeserverUrl}/_matrix/client/versions`, {
-        signal: AbortSignal.timeout(PROBE_TIMEOUT_MS)
-      }),
+      fetch(url, { ...init, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) }),
       PROBE_TIMEOUT_MS,
       'page_timeout'
     )
@@ -43,6 +41,18 @@ async function pageReaches(homeserverUrl: string): Promise<boolean> {
     return false
   }
 }
+
+const pageReachesServer = (homeserverUrl: string): Promise<boolean> =>
+  pageReaches(`${homeserverUrl}/_matrix/client/versions`)
+
+// A worker that answers nothing is dead whatever the homeserver says: only the
+// reload needs the network. The connection to the homeserver, kept open by the
+// sync, may itself have died in the same sleep and leave a request hanging.
+const pageReachesApp = (): Promise<boolean> =>
+  pageReaches(`${window.location.origin}/`, {
+    method: 'HEAD',
+    cache: 'no-store'
+  })
 
 const RECOVERED_KEY = 'twake-chat-worker-recovered'
 const RECOVERY_WINDOW_MS = 10 * 60_000
@@ -65,15 +75,18 @@ export async function runningWithin(
   )
 }
 
-async function workerAlive(
+async function workerState(
   control: SharedSessionControl,
   homeserverUrl: string
-): Promise<boolean> {
+): Promise<'alive' | 'cut-off' | 'silent'> {
   return await withTimeout(
     control.probe(homeserverUrl),
     PROBE_TIMEOUT_MS,
     'probe_timeout'
-  ).catch(expected('no answer means a dead worker', false))
+  ).then(
+    isAlive => (isAlive ? 'alive' : 'cut-off'),
+    expected('no answer means a dead worker', 'silent')
+  )
 }
 
 function recoveredLately(): boolean {
@@ -107,14 +120,22 @@ async function recoverDeadWorker(
   homeserverUrl: string,
   hasSession: boolean
 ): Promise<boolean> {
-  const [isAlive, pageOk] = await Promise.all([
-    hasSession ? workerAlive(control, homeserverUrl) : false,
-    pageReaches(homeserverUrl)
-  ])
-  if (isAlive) clearRecovered()
-  if (isAlive || !pageOk || recoveredLately()) return false
+  const worker = hasSession
+    ? await workerState(control, homeserverUrl)
+    : 'cut-off'
+  if (worker === 'alive') {
+    clearRecovered()
+    return false
+  }
+  if (recoveredLately()) return false
+  const canReload =
+    worker === 'silent'
+      ? await pageReachesApp()
+      : await pageReachesServer(homeserverUrl)
+  if (!canReload) return false
   if (!markRecovered()) return false
-  await stopWithin(control)
+  const stopped = stopWithin(control)
+  if (worker === 'cut-off') await stopped
   bumpWorkerGeneration(localStorage)
   reloadPage()
   return true
