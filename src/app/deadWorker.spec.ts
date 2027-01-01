@@ -126,6 +126,31 @@ describe('the tab notices a dead shared worker', () => {
     expect(reloadPage).toHaveBeenCalledTimes(1)
   })
 
+  it('recovers again when the next worker dies hours later in the same tab', async () => {
+    watch(never)
+    window.dispatchEvent(new Event('focus'))
+    await pass(30_000)
+    expect(reloadPage).toHaveBeenCalledTimes(1)
+
+    visibility = 'hidden'
+    await pass(3 * 60 * 60_000)
+    visibility = 'visible'
+    document.dispatchEvent(new Event('visibilitychange'))
+    await pass(30_000)
+
+    expect(generation()).toBe(2)
+    expect(reloadPage).toHaveBeenCalledTimes(2)
+  })
+
+  it('reloads once in ten minutes when no worker ever answers', async () => {
+    watch(never)
+
+    await pass(9 * 60_000)
+
+    expect(generation()).toBe(1)
+    expect(reloadPage).toHaveBeenCalledTimes(1)
+  })
+
   it('checks nothing while the page is hidden', async () => {
     const { running } = watch(never)
     visibility = 'hidden'

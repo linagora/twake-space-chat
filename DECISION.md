@@ -4133,8 +4133,8 @@ Owner switch: on puts `m.space.child` at `users_default`; off (default) removes 
 ## D956. The page probes its shared worker without waiting for the tab to show again (Clément, 2026-12-17; completes D796)
 
 Back to Chat after a while (chat-ng, Arc), the avatars showed initials and a room loaded forever until a reload. Reproduced on the e2e stack: the shared worker gone (Chromium tells the page nothing: no `close` on its port), the tab visible all along, every call to the worker waits forever (the media token the service worker asks for too: 401), and the probe of D796 never runs, as no `visibilitychange` comes.
-- **Rule**: `probeWorkerOnShow` (`src/app/deadWorker.ts`) runs the same probe on `visibilitychange`, on `focus`, `online` and `pageshow` of the window, and every `PROBE_EVERY_MS` (60 s), always only while the page is visible, one probe at a time. The recovery is that of D796 (page reaches the server, once per tab session, new worker generation, one reload).
-- **Risk**: a worker busy for more than 5 s while the page reaches the server is taken as dead and the tab reloads; the mark of one recovery per tab session bounds it.
+- **Rule**: `probeWorkerOnShow` (`src/app/deadWorker.ts`) runs the same probe on `visibilitychange`, on `focus`, `online` and `pageshow` of the window, and every `PROBE_EVERY_MS` (60 s), always only while the page is visible, one probe at a time. The recovery is that of D796 (page reaches the server, once in 10 min per tab, new worker generation, one reload).
+- **Risk**: a worker busy for more than 5 s while the page reaches the server is taken as dead and the tab reloads; the mark of one recovery in 10 min bounds it.
 - **Matrix spec**: not concerned. What kills the worker on a user's machine is not proven. No e2e: the runner (`@e2e-dev/web`) gives a test no CDP session to close the worker; the proof is a Playwright bench that closes it (`Target.closeTarget`), run by hand. Files: `src/app/deadWorker.ts`; specs `deadWorker.spec.ts`, `session.spec.tsx`.
 
 ## D957. A bot goes only to the rooms its owner chose (asked by Clément, 2026-12-17; follows D946)

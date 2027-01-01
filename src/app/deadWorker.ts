@@ -45,6 +45,7 @@ async function pageReaches(homeserverUrl: string): Promise<boolean> {
 }
 
 const RECOVERED_KEY = 'twake-chat-worker-recovered'
+const RECOVERY_WINDOW_MS = 10 * 60_000
 
 function clearRecovered(): void {
   try {
@@ -75,9 +76,10 @@ async function workerAlive(
   ).catch(expected('no answer means a dead worker', false))
 }
 
-function alreadyRecovered(): boolean {
+function recoveredLately(): boolean {
   try {
-    return sessionStorage.getItem(RECOVERED_KEY) !== null
+    const at = Number(sessionStorage.getItem(RECOVERED_KEY))
+    return Date.now() - at < RECOVERY_WINDOW_MS
   } catch (error) {
     ignoreExpected(error, 'private mode refuses the storage')
     return false
@@ -86,7 +88,7 @@ function alreadyRecovered(): boolean {
 
 function markRecovered(): boolean {
   try {
-    sessionStorage.setItem(RECOVERED_KEY, '1')
+    sessionStorage.setItem(RECOVERED_KEY, String(Date.now()))
     return true
   } catch (error) {
     ignoreExpected(error, 'private mode refuses the storage')
@@ -110,7 +112,7 @@ async function recoverDeadWorker(
     pageReaches(homeserverUrl)
   ])
   if (isAlive) clearRecovered()
-  if (isAlive || !pageOk || alreadyRecovered()) return false
+  if (isAlive || !pageOk || recoveredLately()) return false
   if (!markRecovered()) return false
   await stopWithin(control)
   bumpWorkerGeneration(localStorage)
