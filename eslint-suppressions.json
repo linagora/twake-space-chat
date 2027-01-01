@@ -137,9 +137,6 @@
     }
   },
   "src/adapters/matrix/MatrixRoomListReader.ts": {
-    "complexity": {
-      "count": 1
-    },
     "max-lines": {
       "count": 1
     },

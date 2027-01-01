@@ -367,6 +367,31 @@ member over the live timeline, `makeIsReadByOthers`), the quotes and polls
 use one index per read (`makeReadLookup`), and the search index writes the
 messages of 100 ms together.
 
+### One room changes, one room is read
+
+The worker keeps the row of each room (`RoomRows`) and reads again only the
+rooms a change names; the page keeps the rows it has (`keepRoomList`) and asks
+for what changed since (`fetchRoomListChanges`). A new input of a row (an
+account data, a timer, another room) must drop it: add it to `accountInputs`,
+`roomInputs`, `nextCallTurn` or `MatrixChatRepository`, and to
+`roomListChanges.properties.spec.ts`, which compares the rows with a full read
+after random changes. `fetchRoomList` of the worker is that full read.
+
+Account `perf` (318 rooms), minified builds, alternated, median [min-max] of
+the CPU samples of a trace (2026-12-31):
+
+| Measure                                      | Before             | After              |
+| -------------------------------------------- | ------------------ | ------------------ |
+| Answers of the worker, per message received  | 367 kB             | 2 kB               |
+| Answers of the worker, per room opened       | 681 kB             | 36 kB              |
+| Worker, per message received (4 × 13)        | 38 ms [29-48]      | 11 ms [8-16]       |
+| Worker, six pages of history (3 runs)        | 368 ms [358-424]   | 105 ms [84-134]    |
+| Worker, per room opened (4 × 5)              | 51 ms [42-74]      | 28 ms [19-40]      |
+| Worker, a reload (5 runs)                    | 567 ms [543-891]   | 531 ms [514-784]   |
+| From the send to the row (52 messages)       | 326 ms [272-548]   | 294 ms [264-618]   |
+
+The JavaScript of the page did not change beyond the noise in any of them.
+
 
 ## A jump to a message far back
 

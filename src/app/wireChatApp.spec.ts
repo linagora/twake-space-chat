@@ -54,6 +54,7 @@ function wire(
     } as never,
     {
       consentStore,
+      roomList: {},
       session: { getOpenIdToken: jest.fn() },
       calls: new InMemoryCalls()
     } as never,
