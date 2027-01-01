@@ -1,5 +1,4 @@
 import {
-  Direction,
   ThreadEvent,
   type MatrixClient,
   type Room as ClientRoom
@@ -46,10 +45,9 @@ import {
   readDirectRooms,
   readNotificationLevel
 } from './roomFlags'
+import { loadThreadPage } from './threadPage'
 import { readResolvedThreadIds, THREAD_RESOLVED } from './threadResolved'
 import { isDetached, TimelineChains } from './timelineChain'
-
-const HISTORY_PAGE_SIZE = 30
 
 export class MatrixTimelines implements Timelines {
   readonly #client: MatrixClient
@@ -280,15 +278,12 @@ export class MatrixTimelines implements Timelines {
     const thread =
       room.getThread(threadId) ??
       (root ? room.createThread(threadId, root, [], true) : undefined)
-    if (thread?.liveTimeline.getPaginationToken(Direction.Backward)) {
-      await this.#client
-        .paginateEventTimeline(thread.liveTimeline, {
-          backwards: true,
-          limit: HISTORY_PAGE_SIZE
-        })
-        .catch(() => undefined)
+    if (thread) {
+      await loadThreadPage(this.#client, thread, () => {
+        this.#notify(roomId)
+      })
+      decryptShown(this.#client, thread.liveTimeline.getEvents())
     }
-    if (thread) decryptShown(this.#client, thread.liveTimeline.getEvents())
     const messages = readThreadMessages(
       room,
       threadId,

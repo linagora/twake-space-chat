@@ -340,9 +340,9 @@ describe('a shared worker that lost its network', () => {
     expect(reload).toHaveBeenCalledTimes(1)
   })
 
-  it('does not recover twice: a dead probe after a recovery lets the boot go on', async () => {
+  it('does not recover twice in ten minutes: a dead probe after a recovery lets the boot go on', async () => {
     jest.useFakeTimers()
-    sessionStorage.setItem(RECOVERED_KEY, '1')
+    sessionStorage.setItem(RECOVERED_KEY, String(Date.now()))
     probeAnswer = false
     const { state } = await boot()
     expect(stopAll).not.toHaveBeenCalled()
@@ -629,8 +629,8 @@ describe('a shared worker that lost its network', () => {
       expectSignedOutWithError(state())
     })
 
-    it('only shows the error when this tab session already recovered once', async () => {
-      sessionStorage.setItem(KEY, '1')
+    it('only shows the error when this tab session recovered less than ten minutes ago', async () => {
+      sessionStorage.setItem(KEY, String(Date.now()))
       probeAnswer = false
       const { state } = await boot()
       expect(stopAll).not.toHaveBeenCalled()
