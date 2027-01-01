@@ -438,6 +438,30 @@ is not the cost (`fetchChatView` takes about 1 ms for 320 messages). What
 remains grows with the DOM (layout of a longer list): virtualising the
 timeline would remove it, not needed under the budget.
 
+Fixed (2026-12-31): every loaded message rendered again at each page once more.
+The actions of the messages (`actionsFor`) were new at each render of the pane:
+one callback of `useDriveSaves` followed a query key, an array made at each
+render. The names of the contacts, a `Map` react-query never finds equal, did
+the same at each read. Production builds, « Perf 5000 », scrolled up 12 steps,
+page by page in turn with `main`, median of 3 runs (min – max):
+
+| Per page of 30 messages | Before | After |
+| --- | --- | --- |
+| Main thread, 500 to 800 messages loaded | 2 796 ms (2 660 – 3 130) | 173 ms (151 – 211) |
+| Longest task, 500 to 800 loaded | 1 545 ms (1 280 – 1 567) | 79 ms (79 – 83) |
+| Slowest frame of the run | 1 585 ms (1 504 – 1 595) | 175 ms (127 – 198) |
+
+`ChatPane.renderCost.spec.tsx` counts the bubbles each change draws.
+
+A bubble reads no router hook (`messageAddress.tsx`): `Routes` gives its context
+a new value each time the screen renders, so a message in any other room drew
+every bubble of the open one. With 350 messages loaded, one message in another
+room, 6 per build: 383 ms of script (339 – 537) before, 51 ms (43 – 55) after.
+
+`ImageAlbum` is memoised on the messages it holds, grouped again at each render.
+« Perf media », the long tasks of its first page back, 4 runs: 1 006 ms
+(771 – 1 063) before, 141 ms (135 – 151) after.
+
 Fixed (#889): every room switch and every message drew every row of the
 room list again, most of the time spent in the styles of the rows. The same
 two causes: `roomListQuery` keeps the identity of every unchanged room
@@ -479,6 +503,31 @@ The readers of a message are computed in one pass per read (a bisection per
 member over the live timeline, `makeIsReadByOthers`), the quotes and polls
 use one index per read (`makeReadLookup`), and the search index writes the
 messages of 100 ms together.
+
+### One room changes, one room is read
+
+The worker keeps the row of each room (`RoomRows`) and reads again only the
+rooms a change names; the page keeps the rows it has (`keepRoomList`) and asks
+for what changed since (`fetchRoomListChanges`). A new input of a row (an
+account data, a timer, another room) must drop it: add it to `accountInputs`,
+`roomInputs`, `nextCallTurn` or `MatrixChatRepository`, and to
+`roomListChanges.properties.spec.ts`, which compares the rows with a full read
+after random changes. `fetchRoomList` of the worker is that full read.
+
+Account `perf` (318 rooms), minified builds, alternated, median [min-max] of
+the CPU samples of a trace (2026-12-31):
+
+| Measure                                      | Before             | After              |
+| -------------------------------------------- | ------------------ | ------------------ |
+| Answers of the worker, per message received  | 367 kB             | 2 kB               |
+| Answers of the worker, per room opened       | 681 kB             | 36 kB              |
+| Worker, per message received (4 × 13)        | 38 ms [29-48]      | 11 ms [8-16]       |
+| Worker, six pages of history (3 runs)        | 368 ms [358-424]   | 105 ms [84-134]    |
+| Worker, per room opened (4 × 5)              | 51 ms [42-74]      | 28 ms [19-40]      |
+| Worker, a reload (5 runs)                    | 567 ms [543-891]   | 531 ms [514-784]   |
+| From the send to the row (52 messages)       | 326 ms [272-548]   | 294 ms [264-618]   |
+
+The JavaScript of the page did not change beyond the noise in any of them.
 
 
 ## A jump to a message far back

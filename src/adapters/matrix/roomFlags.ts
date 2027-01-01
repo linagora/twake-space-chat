@@ -1,4 +1,9 @@
-import { EventType, type MatrixClient, type MatrixEvent } from 'matrix-js-sdk'
+import {
+  EventType,
+  type MatrixClient,
+  type MatrixEvent,
+  type Room
+} from 'matrix-js-sdk'
 
 import {
   PUSH_OFF_RULE_PREFIX,
@@ -254,27 +259,31 @@ export function readDirectFromInvites(
   client: MatrixClient
 ): Map<string, string> {
   const userId = client.getUserId()
-  const found = new Map<string, string>()
-  if (!userId) return found
-  for (const room of client.getRooms()) {
-    const own: MatrixEvent | undefined = room.getMember(userId)?.events.member
-    if (own?.getContent().membership !== 'join') continue
-    const inviter = directInviter(own)
-    const invited = room
-      .getMembers()
-      .find(
-        member =>
-          member.userId !== userId &&
-          member.events.member !== undefined &&
-          directInviter(member.events.member) === userId
-      )
-    if (inviter !== undefined && inviter !== userId) {
-      found.set(room.roomId, inviter)
-    } else if (invited) {
-      found.set(room.roomId, invited.userId)
-    }
-  }
-  return found
+  return new Map(
+    client.getRooms().flatMap(room => {
+      const other = readDirectFromInvite(room, userId)
+      return other === undefined ? [] : [[room.roomId, other] as const]
+    })
+  )
+}
+
+export function readDirectFromInvite(
+  room: Room,
+  userId: string | null
+): string | undefined {
+  const own: MatrixEvent | undefined =
+    userId === null ? undefined : room.getMember(userId)?.events.member
+  if (own?.getContent().membership !== 'join') return undefined
+  const inviter = directInviter(own)
+  if (inviter !== undefined && inviter !== userId) return inviter
+  return room
+    .getMembers()
+    .find(
+      member =>
+        member.userId !== userId &&
+        member.events.member !== undefined &&
+        directInviter(member.events.member) === userId
+    )?.userId
 }
 
 function directInviter(event: MatrixEvent): string | undefined {

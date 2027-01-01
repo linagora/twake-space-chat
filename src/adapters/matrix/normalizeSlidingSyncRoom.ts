@@ -228,31 +228,38 @@ function readGivenName(
   )
 }
 
-export function getParentSpaceIds(
+export function indexParentSpaces(
+  snapshots: ReadonlyMap<string, SlidingSyncRoomSnapshot>
+): (roomId: string) => string[] {
+  const listing = new Map<string, string[]>()
+  for (const { room, childRoomIds } of snapshots.values()) {
+    if (!room.isSpace) continue
+    for (const childId of childRoomIds)
+      listing.set(childId, [...(listing.get(childId) ?? []), room.id])
+  }
+  return roomId => {
+    const listed = listing.get(roomId) ?? []
+    const named = (snapshots.get(roomId)?.declaredParentIds ?? []).filter(
+      id => snapshots.get(id)?.room.isSpace === true && !listed.includes(id)
+    )
+    return [...listed, ...named]
+  }
+}
+
+export const getParentSpaceIds = (
   snapshots: ReadonlyMap<string, SlidingSyncRoomSnapshot>,
   roomId: string
-): string[] {
-  const listing = [...snapshots.values()]
-    .filter(
-      snapshot =>
-        snapshot.room.isSpace && snapshot.childRoomIds.includes(roomId)
-    )
-    .map(snapshot => snapshot.room.id)
-  const named = (snapshots.get(roomId)?.declaredParentIds ?? []).filter(
-    id => snapshots.get(id)?.room.isSpace === true && !listing.includes(id)
-  )
-  return [...listing, ...named]
-}
+): string[] => indexParentSpaces(snapshots)(roomId)
 
 export function getSpaceRooms(
   snapshots: ReadonlyMap<string, SlidingSyncRoomSnapshot>,
   spaceId: string
 ): Room[] {
   const childRoomIds = snapshots.get(spaceId)?.childRoomIds ?? []
+  const parentsOf = indexParentSpaces(snapshots)
   return childRoomIds.flatMap(childRoomId => {
     const child = snapshots.get(childRoomId)
     if (!child) return []
-    const parentSpaceIds = getParentSpaceIds(snapshots, childRoomId)
-    return [{ ...child.room, parentSpaceIds }]
+    return [{ ...child.room, parentSpaceIds: parentsOf(childRoomId) }]
   })
 }

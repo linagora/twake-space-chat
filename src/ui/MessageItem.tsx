@@ -2,6 +2,7 @@ import { type UseQueryResult, useQuery } from '@tanstack/react-query'
 import {
   isValidElement,
   memo,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -9,7 +10,6 @@ import {
   type ReactElement,
   type ReactNode
 } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
 
 import {
   CalendarToday,
@@ -35,6 +35,7 @@ import { Button, Typography } from '@linagora/twake-mui'
 
 import { isTeamsTab } from '@/app/teamsTab'
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type OpenQuestion } from '@/domain/assistantQuestion'
 import {
   computeWaveform,
@@ -126,6 +127,7 @@ import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
 import { formatFileSize, formatTime } from './format'
 import { MeetingMessage, RoomImageViewer, RoomPdfViewer } from './lazyPanels'
+import { useMessageAddress } from './messageAddress'
 import { messageLabel, shortQuote } from './messageLabel'
 import { downloadItems, webLinkItems } from './messageMenuItems'
 import { moveToThreadItems, useMoveToThread } from './moveToThreadItem'
@@ -180,17 +182,21 @@ function useRoomFacts(roomId: string): {
   isEncrypted: boolean
 } {
   const { app, accountKey } = useChatApp()
-  return (
-    useQuery({
-      ...roomListQuery(app, accountKey),
-      select: rooms => {
-        const room = rooms.find(entry => entry.room.id === roomId)?.room
-        return {
-          isDirect: room?.kind === 'direct',
-          isEncrypted: room?.isEncrypted === true
-        }
+  const select = useCallback(
+    (rooms: readonly RoomListEntry[]) => {
+      const room = rooms.find(entry => entry.room.id === roomId)?.room
+      return {
+        isDirect: room?.kind === 'direct',
+        isEncrypted: room?.isEncrypted === true
       }
-    }).data ?? { isDirect: false, isEncrypted: false }
+    },
+    [roomId]
+  )
+  return (
+    useQuery({ ...roomListQuery(app, accountKey), select }).data ?? {
+      isDirect: false,
+      isEncrypted: false
+    }
   )
 }
 
@@ -803,6 +809,7 @@ function MessageItemView({
   onOpenQuote,
   onOpenProfile,
   isHighlighted = false,
+  highlight = '',
   showsTicks = true,
   actions,
   selection,
@@ -818,12 +825,11 @@ function MessageItemView({
   onOpenQuote?: (messageId: string) => void
   actions?: MessageActions
   isHighlighted?: boolean
+  highlight?: string
   showsTicks?: boolean
   selection?: { isChecked: boolean; onToggle: (isRange: boolean) => void }
   onOpenProfile?: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
-  const [searchParams] = useSearchParams()
-  const highlight = isHighlighted ? (searchParams.get('q') ?? '') : ''
   const assistant = useIsMyAssistant()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const { t, lang } = useI18n()
@@ -843,8 +849,7 @@ function MessageItemView({
     enabled: message.undecryptable !== null
   })
   const parseLink = useParseLink()
-  const navigate = useNavigate()
-  const [, setSearchParams] = useSearchParams()
+  const address = useMessageAddress()
   const display = useDisplayPreferences()
   const emails = useMessageEmails(roomId)
   const { thread, replyTo } = message
@@ -886,19 +891,6 @@ function MessageItemView({
       driveShareLinksOf(href, twakeDriveUrl ?? '').length === 0
     )
       previewHrefs.push(href)
-  }
-  const openRoomLink = (
-    roomId: string,
-    eventId: string | null,
-    via: readonly string[]
-  ): void => {
-    const query = new URLSearchParams([
-      ...(eventId ? [['event', eventId]] : []),
-      ...via.map(server => ['via', server])
-    ]).toString()
-    void navigate(
-      `/rooms/${encodeURIComponent(roomId)}` + (query ? `?${query}` : '')
-    )
   }
   const isHiddenGif =
     gifsOff && message.attachment !== null && isGif(message.attachment)
@@ -1056,13 +1048,13 @@ function MessageItemView({
             <LinkedMessage
               link={linkedMessage}
               text={shown.text}
-              onOpen={openRoomLink}
+              onOpen={address.openRoom}
             >
               <LinkedRoom
                 link={linkedRoom}
                 text={shown.text}
                 isEncrypted={isEncryptedRoom}
-                onOpen={openRoomLink}
+                onOpen={address.openRoom}
               >
                 <TranslatedText translation={translation.shown}>
                   <RichText
@@ -1119,7 +1111,7 @@ function MessageItemView({
                           }
                         : undefined
                     }
-                    onRoomLinkClick={openRoomLink}
+                    onRoomLinkClick={address.openRoom}
                   />
                 </TranslatedText>
               </LinkedRoom>
@@ -1156,11 +1148,7 @@ function MessageItemView({
                 ),
               onClick: () => {
                 if (onOpenQuote) onOpenQuote(replyTo.messageId)
-                else
-                  setSearchParams(params => {
-                    params.set('event', replyTo.messageId)
-                    return params
-                  })
+                else address.showMessage(replyTo.messageId)
                 app.tracking.trackUiAction({
                   name: 'quoted_message_opened',
                   roomId,

@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
-import { createRoom } from './rooms'
+import { bobEncryptsRoom, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -180,4 +180,36 @@ test('a link of an encrypted room is never asked of the homeserver', async ({
   await new Promise(resolve => setTimeout(resolve, 1500))
   await expect(screen.getByTestId('link-preview')).toHaveCount(0)
   expect(asked).toEqual([])
+})
+
+test('the preview of a link goes when its room is encrypted while it is read', async ({
+  app,
+  browser,
+  screen
+}) => {
+  const name = `Link then secret ${String(Date.now())}`
+  const page = 'https://example.org/before'
+  const roomId = await createRoom(name, `Read ${page}`)
+  await browser.addInitScript('delete window.SharedWorker')
+  await browser.route('**/preview_url?**', route =>
+    route.request.method === 'OPTIONS'
+      ? route.fulfill({ status: 204, headers: cors })
+      : route.fulfill({
+          status: 200,
+          headers: cors,
+          json: { 'og:title': 'Twake Workplace' }
+        })
+  )
+  await signIn({ app, browser, screen })
+  await openRoom({ screen }, name)
+  await expect(screen.getByTestId('link-preview')).toBeVisible({
+    timeout: 30_000
+  })
+
+  await bobEncryptsRoom(roomId)
+
+  await expect(screen.getByTestId('link-preview')).toHaveCount(0, {
+    timeout: 30_000
+  })
+  await expect(screen.getByRole('link', { name: page })).toBeVisible()
 })

@@ -97,6 +97,11 @@ export const renamePeople = <T extends { userId: string; name: string }>(
           : person
       })
 
+const renamed = new WeakMap<
+  RoomListEntry,
+  { names: ContactNames; entry: RoomListEntry }
+>()
+
 export const renameEntries = (
   entries: readonly RoomListEntry[],
   names: ContactNames
@@ -104,33 +109,33 @@ export const renameEntries = (
   names.size === 0
     ? entries
     : entries.map(entry => {
-        const name =
-          entry.room.directUserId && !entry.room.hasName
-            ? names.get(entry.room.directUserId)
-            : undefined
-        const { lastMessage, lastReaction } = entry
-        return {
-          ...entry,
-          room: name ? { ...entry.room, name } : entry.room,
-          typing: entry.typing && renamePeople(entry.typing, names),
-          lastMessage: lastMessage && {
-            ...lastMessage,
-            senderName: nameOf(
-              names,
-              lastMessage.senderId,
-              lastMessage.senderName
-            )
-          },
-          lastReaction: lastReaction && {
-            ...lastReaction,
-            senderName: nameOf(
-              names,
-              lastReaction.senderId,
-              lastReaction.senderName
-            )
-          }
-        }
+        const known = renamed.get(entry)
+        if (known?.names === names) return known.entry
+        const next = renameEntry(entry, names)
+        renamed.set(entry, { names, entry: next })
+        return next
       })
+
+function renameEntry(entry: RoomListEntry, names: ContactNames): RoomListEntry {
+  const name =
+    entry.room.directUserId && !entry.room.hasName
+      ? names.get(entry.room.directUserId)
+      : undefined
+  const { lastMessage, lastReaction } = entry
+  return {
+    ...entry,
+    room: name ? { ...entry.room, name } : entry.room,
+    typing: entry.typing && renamePeople(entry.typing, names),
+    lastMessage: lastMessage && {
+      ...lastMessage,
+      senderName: nameOf(names, lastMessage.senderId, lastMessage.senderName)
+    },
+    lastReaction: lastReaction && {
+      ...lastReaction,
+      senderName: nameOf(names, lastReaction.senderId, lastReaction.senderName)
+    }
+  }
+}
 
 export const renameMessage = <T extends Message>(
   message: T,

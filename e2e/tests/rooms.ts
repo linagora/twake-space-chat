@@ -237,6 +237,15 @@ export async function publicRoomNames(term: string): Promise<string[]> {
   return chunk.map(room => room.name ?? '')
 }
 
+export async function bobEncryptsRoom(roomId: string): Promise<void> {
+  await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/m.room.encryption`,
+    await login('bob'),
+    { algorithm: 'm.megolm.v1.aes-sha2' }
+  )
+}
+
 export async function bobAnnouncesCommands(
   roomId: string,
   commands: readonly { syntax: string; description: string }[]

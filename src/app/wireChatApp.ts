@@ -34,6 +34,7 @@ import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
 import { TomUserSettings } from '@/adapters/tom/TomUserSettings'
 import { type CallMedia } from '@/application/ports/CallMedia'
 import { type DriveShareReader } from '@/application/ports/DriveShareReader'
+import { keepRoomList } from '@/application/useCases/keepRoomList'
 import {
   commonSettingsUrlFor,
   type TwakeServices
@@ -120,7 +121,7 @@ export function wireChatApp(
     driveSaves: matrix.driveSaves,
     notificationRules: matrix.notificationRules,
     accountPrefs: matrix.accountPrefs,
-    roomList: matrix.roomList,
+    roomList: keepRoomList(matrix.roomList),
     roomManagement: matrix.roomManagement,
     lastRequests: new HttpLastRequests(credentials),
     encryption: matrix.encryption,

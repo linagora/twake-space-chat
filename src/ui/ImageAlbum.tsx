@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react'
+import { memo, useState, type ComponentProps, type ReactElement } from 'react'
 
 import { type Message } from '@/domain/message'
 import { AlbumGrid } from '@/ds/AlbumGrid/AlbumGrid'
@@ -33,7 +33,7 @@ function forwardingAlbum(
     : actions
 }
 
-export function ImageAlbum({
+function ImageAlbumView({
   roomId,
   messages,
   isFirstOfGroup,
@@ -169,3 +169,20 @@ export function ImageAlbum({
     </MessageBubble>
   )
 }
+
+type AlbumProps = ComponentProps<typeof ImageAlbumView>
+
+// The run of an album is grouped again at each render of the timeline.
+function isSameAlbum(before: AlbumProps, after: AlbumProps): boolean {
+  const { messages: old, ...rest } = before
+  const { messages, ...next } = after
+  return (
+    old.length === messages.length &&
+    old.every((message, index) => message === messages[index]) &&
+    (Object.keys({ ...rest, ...next }) as (keyof typeof next)[]).every(key =>
+      Object.is(rest[key], next[key])
+    )
+  )
+}
+
+export const ImageAlbum = memo(ImageAlbumView, isSameAlbum)

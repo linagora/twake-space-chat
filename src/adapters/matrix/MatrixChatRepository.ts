@@ -107,6 +107,7 @@ export class MatrixChatRepository implements ChatRepository {
   readonly #readMarks = new Map<string, Map<string, string>>()
   #isNotifyScheduled = false
   #isResponseOpen = false
+  readonly #halfApplied = new Set<string | undefined>()
   readonly #flushParticipated: () => void
   #openRoomId: string | null = null
   #isOpening = false
@@ -254,6 +255,12 @@ export class MatrixChatRepository implements ChatRepository {
     client.on(CryptoEvent.DevicesUpdated, () => {
       note('crypto')
     })
+    client.on(MatrixEventEvent.Replaced, event => {
+      this.roomList.dropRows(event.getRoomId())
+    })
+    client.on(RoomStateEvent.Update, state => {
+      this.roomList.dropRows(state.roomId)
+    })
     client.on(RoomEvent.LocalEchoUpdated, (event, room, oldEventId) => {
       const eventId = event.getId()
       if (oldEventId && eventId && oldEventId !== eventId) {
@@ -306,7 +313,20 @@ export class MatrixChatRepository implements ChatRepository {
     }
   }
 
+  #dropRows({ kind, roomId }: Change): void {
+    if (kind === 'sync' || kind === 'crypto') return
+    this.roomList.dropRows(roomId)
+    if (this.#isResponseOpen) this.#halfApplied.add(roomId)
+  }
+
+  // A row read while the response was applied holds half of it
+  #dropHalfApplied(): void {
+    for (const roomId of this.#halfApplied) this.roomList.dropRows(roomId)
+    this.#halfApplied.clear()
+  }
+
   #scheduleNotify(change: Change = { kind: 'all' }): void {
+    this.#dropRows(change)
     this.#pending.set(`${change.kind}:${change.roomId ?? ''}`, change)
     if (this.#isNotifyScheduled || this.#isResponseOpen) return
     this.#isNotifyScheduled = true
@@ -480,6 +500,7 @@ export class MatrixChatRepository implements ChatRepository {
       when: () => ExtensionState.PostProcess,
       onResponseComplete: () => {
         this.#isResponseOpen = false
+        this.#dropHalfApplied()
         this.#isOpening = false
         this.#syncState = 'ready'
         this.roomList.continueFilling()
@@ -727,6 +748,7 @@ export class MatrixChatRepository implements ChatRepository {
         const marks = this.#readMarks.get(roomId) ?? new Map<string, string>()
         marks.set(target.threadId, target.eventId)
         this.#readMarks.set(roomId, marks)
+        this.roomList.dropRows(roomId)
       }
     } catch {
       return { ok: false, error: 'request_failed' }

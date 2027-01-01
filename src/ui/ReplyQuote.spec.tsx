@@ -19,6 +19,7 @@ import {
 
 import { ImageAlbum } from './ImageAlbum'
 import { MessageItem } from './MessageItem'
+import { MessageAddressProvider } from './messageAddress'
 
 const mockSetParams = jest.fn()
 jest.mock('react-router', () => ({
@@ -55,12 +56,14 @@ function renderMessage(
   const message = aReply(replyTo)
   renderInChatApp(
     <I18nProvider lang={lang}>
-      <MessageItem
-        roomId={ROOM}
-        message={message}
-        isFirstOfGroup
-        isLastOfGroup
-      />
+      <MessageAddressProvider>
+        <MessageItem
+          roomId={ROOM}
+          message={message}
+          isFirstOfGroup
+          isLastOfGroup
+        />
+      </MessageAddressProvider>
     </I18nProvider>,
     new InMemoryChatRepository({
       rooms: [aRoom({ id: ROOM })],

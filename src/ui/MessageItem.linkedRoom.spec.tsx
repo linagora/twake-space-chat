@@ -13,6 +13,7 @@ import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
 import { MessageItem } from './MessageItem'
+import { MessageAddressProvider } from './messageAddress'
 import { ToastHost } from './toasts'
 
 const mockNavigate = jest.fn()
@@ -91,21 +92,23 @@ function renderMessage(
     : null
   renderInChatApp(
     <I18nProvider lang="en">
-      <MessageItem
-        roomId={HERE}
-        message={message}
-        isFirstOfGroup
-        isLastOfGroup
-      />
-      {also ? (
+      <MessageAddressProvider>
         <MessageItem
           roomId={HERE}
-          message={also}
+          message={message}
           isFirstOfGroup
           isLastOfGroup
         />
-      ) : null}
-      <ToastHost />
+        {also ? (
+          <MessageItem
+            roomId={HERE}
+            message={also}
+            isFirstOfGroup
+            isLastOfGroup
+          />
+        ) : null}
+        <ToastHost />
+      </MessageAddressProvider>
     </I18nProvider>,
     repository,
     rooms,

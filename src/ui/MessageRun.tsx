@@ -1,4 +1,5 @@
 import { Fragment, type ReactElement } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { type OpenQuestion } from '@/domain/assistantQuestion'
 import {
@@ -19,6 +20,7 @@ import { useGifsOff } from './RoomGifsSection'
 import { RoomLineItem } from './RoomLineItem'
 import { RootErrorBoundary } from './RootErrorBoundary'
 import { formatDay } from './format'
+import { MessageAddressProvider } from './messageAddress'
 import { useI18n } from './useI18n'
 import { type useMessageActions } from './useMessageActions'
 
@@ -48,6 +50,7 @@ export function MessageRun({
   lines?: readonly RoomLine[]
 }): ReactElement {
   const { t, lang } = useI18n()
+  const [searchParams] = useSearchParams()
   const gifsOff = useGifsOff(roomId)
   const ticksId = lastOwnSentId(messages)
   const runs = selection?.ids
@@ -65,7 +68,7 @@ export function MessageRun({
     return due
   }
   return (
-    <>
+    <MessageAddressProvider>
       {runs.map(run => {
         const start = index
         index += run.length
@@ -78,7 +81,7 @@ export function MessageRun({
         )
       })}
       {linesBefore(Infinity)}
-    </>
+    </MessageAddressProvider>
   )
 
   function renderRun(
@@ -120,6 +123,12 @@ export function MessageRun({
     )
   }
 
+  function highlightOf(message: Message): string | undefined {
+    return message.id === focusEventId
+      ? (searchParams.get('q') ?? undefined)
+      : undefined
+  }
+
   function renderOne(message: Message, index: number): ReactElement {
     return (
       <Fragment key={message.id}>
@@ -143,6 +152,7 @@ export function MessageRun({
             onOpenQuote={onOpenQuote}
             onOpenProfile={onOpenProfile}
             isHighlighted={message.id === focusEventId}
+            highlight={highlightOf(message)}
             actions={actionsFor(message)}
             selection={
               selection?.ids && isSelectable(message)

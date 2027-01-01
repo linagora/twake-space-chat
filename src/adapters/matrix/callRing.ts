@@ -117,6 +117,22 @@ export function liveMemberEvents(
   })
 }
 
+// What a call line says changes on its own at these times, without an event
+export function nextCallTurn(room: Room, now: number): number {
+  const calls = room
+    .getLiveTimeline()
+    .getEvents()
+    .filter(event => RING_EVENT_TYPES.has(event.getType()))
+  if (calls.length === 0) return Infinity
+  return Math.min(
+    ...calls
+      .map(event => readRing(event)?.until ?? 0)
+      .filter(until => until > now),
+    ...liveMemberEvents(room, now).map(({ endsAt }) => endsAt),
+    Infinity
+  )
+}
+
 export function nextMemberExpiry(
   rooms: Room[],
   now: number,
