@@ -4241,7 +4241,7 @@ In the tab alone (`isTeamsTab`): elsewhere Chat keeps its screens and its words.
 - **Undo**: what the homeserver cannot give back goes through `undoable`, which waits eight seconds, or until the session ends. A page that is hidden or closes asks the homeserver itself (`LastRequests`): the shared worker goes with it.
 - **Overlap**: the messages stop at the header and at the composer; the page stays above the keyboard of iOS.
 
-## D972. A reload shows the last room list until the first sync (proposed, 2026-12-31; updates D518)
+## D972. A reload shows the last room list until the first sync (decided, 2027-01-01; updates D518)
 
 - **Shown**: names, avatars and order of the last list. Never a count, a time nor a preview (D518).
 - **Kept**: 40 rows per account in `localStorage`. Room names, which Matrix does not encrypt; no word of a message.
