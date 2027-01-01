@@ -9,6 +9,7 @@ import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 
 import { MessageItem } from './MessageItem'
 import { saveDisplayPreferences } from './displayPreferences'
+import { MessageAddressProvider } from './messageAddress'
 import { type MessageActions } from './useMessageActions'
 
 const setSearchParams = jest.fn()
@@ -45,14 +46,16 @@ function renderMessage(
   const message = aMessage({ id: '$m', text: 'Count me in', ...overrides })
   renderInChatApp(
     <I18nProvider lang="en">
-      <MessageItem
-        roomId={ROOM}
-        message={message}
-        isFirstOfGroup
-        isLastOfGroup
-        actions={actions()}
-        onOpenThread={onOpenThread}
-      />
+      <MessageAddressProvider>
+        <MessageItem
+          roomId={ROOM}
+          message={message}
+          isFirstOfGroup
+          isLastOfGroup
+          actions={actions()}
+          onOpenThread={onOpenThread}
+        />
+      </MessageAddressProvider>
     </I18nProvider>,
     new InMemoryChatRepository({
       rooms: [aRoom({ id: ROOM })],

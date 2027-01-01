@@ -26,7 +26,6 @@ export function useDriveSaves(roomId: string): {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const driveFiles = app.driveFiles
-  const key = chatKeys.driveSaves(accountKey, roomId)
   const { data: files } = useQuery({
     ...driveSavesQuery(app, accountKey, roomId),
     enabled: driveFiles !== null
@@ -42,6 +41,7 @@ export function useDriveSaves(roomId: string): {
   const recordSave = useCallback(
     async (eventId: string, fileId: string | null): Promise<void> => {
       if (fileId !== null) {
+        const key = chatKeys.driveSaves(accountKey, roomId)
         await queryClient.cancelQueries({ queryKey: key })
         queryClient.setQueryData<ReadonlyMap<string, string>>(key, previous =>
           new Map(previous).set(eventId, fileId)
@@ -53,7 +53,7 @@ export function useDriveSaves(roomId: string): {
         // The save worked; only « See in Drive » after a reload is lost
       }
     },
-    [app, key, queryClient, roomId]
+    [accountKey, app, queryClient, roomId]
   )
   const open = useCallback(
     (eventId: string) => {
