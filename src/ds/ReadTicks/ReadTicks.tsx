@@ -1,7 +1,6 @@
 import { type ReactElement } from 'react'
 
-import { Box } from '@linagora/twake-mui'
-
+import { SxClasses, sxBy } from '@/ds/SxClasses'
 import { Done, DoneAll, Schedule } from '@/ds/icons'
 
 export interface ReadTicksProps {
@@ -10,6 +9,16 @@ export interface ReadTicksProps {
   label: string
   'data-testid'?: string
 }
+
+const tickSx = sxBy((isRead: boolean) => ({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: 16,
+  height: 16,
+  flexShrink: 0,
+  color: isRead ? 'primary.main' : 'text.secondary'
+}))
 
 export function ReadTicks({
   isRead,
@@ -20,23 +29,18 @@ export function ReadTicks({
   const Tick = isSending ? Schedule : isRead ? DoneAll : Done
   const size = isSending ? 12 : 16
   return (
-    <Box
-      component="span"
-      role="img"
-      aria-label={label}
-      data-testid={testId}
-      data-read={isRead}
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: 16,
-        height: 16,
-        flexShrink: 0,
-        color: isRead ? 'primary.main' : 'text.secondary'
-      }}
-    >
-      <Tick width={size} height={size} fill="currentColor" aria-hidden />
-    </Box>
+    <SxClasses>
+      {classOf => (
+        <span
+          role="img"
+          aria-label={label}
+          data-testid={testId}
+          data-read={isRead}
+          className={classOf(tickSx(isRead))}
+        >
+          <Tick width={size} height={size} fill="currentColor" aria-hidden />
+        </span>
+      )}
+    </SxClasses>
   )
 }

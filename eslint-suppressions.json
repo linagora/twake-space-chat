@@ -802,11 +802,6 @@
       "count": 1
     }
   },
-  "src/ui/RoomRowMenu.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/ui/RoomScribeSection.tsx": {
     "complexity": {
       "count": 1

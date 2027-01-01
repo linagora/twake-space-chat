@@ -1,10 +1,12 @@
 /** @jest-environment jsdom */
 import { screen } from '@testing-library/react'
+import { type ReactElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { aRoom } from '@/test/builders'
 import { stubMediaBrowser } from '@/test/renderInChatApp'
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { RoomListRow } from './RoomListRow'
 
@@ -295,5 +297,43 @@ describe('RoomListRow, the weight of the name', () => {
     channelRow({ unreadCount: 0, mentionCount: 0 })
 
     expect(weight()).toBe('500')
+  })
+})
+
+describe('RoomListRow, far down the list', () => {
+  const row = (isFar: boolean): ReactElement => (
+    <RoomListRow
+      entry={entryOf(aRoom({ id: '!far:x', name: 'Far', kind: 'discussion' }))}
+      depth={0}
+      isDense={false}
+      query=""
+      time={undefined}
+      clock="24h"
+      detail={undefined}
+      isSelected={false}
+      actions={actions}
+      isFar={isFar}
+    />
+  )
+
+  it('only keeps its place in the first render, hidden from a screen reader', () => {
+    const first = renderToStaticMarkup(themed(row(true)))
+
+    expect(first).toContain('aria-hidden="true"')
+    expect(first).toContain('data-select-id="!far:x"')
+    expect(first).toContain('height:56px')
+    expect(first).not.toContain('Far')
+  })
+
+  it('is drawn in the first render when it is on screen', () => {
+    expect(renderToStaticMarkup(themed(row(false)))).toContain('Far')
+  })
+
+  it('is drawn right after, with nothing to scroll or press', () => {
+    stubMediaBrowser()
+    renderWithTheme(row(true))
+
+    expect(screen.getByTestId('room-row').textContent).toContain('Far')
+    expect(document.querySelector('li[aria-hidden]')).toBe(null)
   })
 })

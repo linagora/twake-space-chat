@@ -272,7 +272,9 @@ describe('RoomList', () => {
       client.setQueryData(chatKeys.sync('account'), 'ready')
     })
 
-    expect(await screen.findAllByTestId('room-row')).toHaveLength(rooms.length)
+    await waitFor(() => {
+      expect(screen.getAllByTestId('room-row')).toHaveLength(rooms.length)
+    })
     expect(screen.queryByTestId('room-list-skeleton')).toBeNull()
   })
 
@@ -325,7 +327,9 @@ describe('RoomList', () => {
         isLoadingMore: true
       })
     })
-    expect(await screen.findAllByTestId('room-row')).toHaveLength(rooms.length)
+    await waitFor(() => {
+      expect(screen.getAllByTestId('room-row')).toHaveLength(rooms.length)
+    })
     expect(screen.queryByTestId('room-list-skeleton')).toBeNull()
     const footer = screen.getByTestId('room-list-more')
     expect(footer.getAttribute('role')).toBe('status')

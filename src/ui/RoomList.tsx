@@ -63,7 +63,7 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { ListFooter } from '@/ds/ListFooter/ListFooter'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
-import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
+import { RoomRow, roomAvatarSize, roomRowHeight } from '@/ds/RoomRow/RoomRow'
 import {
   SectionTitle,
   type SectionTitleProps
@@ -463,6 +463,15 @@ export function RoomList(): ReactElement {
     shareLink: roomId => latestRowHandlers.current.shareLink(roomId)
   }))
 
+  const inSpace = (node: SpaceNode<RoomListEntry>): RoomListEntry[] => [
+    node.item,
+    ...node.children.flatMap(inSpace)
+  ]
+  const selectedSpaceId = arranged.spaces.find(node =>
+    inSpace(node).some(entry => entry.room.id === selectedId)
+  )?.item.room.id
+  let rowCount = 0
+  const rowsOnScreen = window.innerHeight / roomRowHeight(0, true)
   const renderRow = (
     entry: RoomListEntry,
     depth: number,
@@ -491,6 +500,13 @@ export function RoomList(): ReactElement {
       canCreateIn={space.canCreateIn}
       voice={voiceCalls.get(entry.room.id)}
       actions={rowActions}
+      isFar={
+        !isAssistant &&
+        entry !== notesEntry &&
+        entry.room.id !== selectedId &&
+        entry.room.id !== selectedSpaceId &&
+        rowCount++ >= rowsOnScreen
+      }
     />
   )
   const folds = useRef(
@@ -590,10 +606,6 @@ export function RoomList(): ReactElement {
       }
     }
   }
-  const inSpace = (node: SpaceNode<RoomListEntry>): RoomListEntry[] => [
-    node.item,
-    ...node.children.flatMap(inSpace)
-  ]
   const lowPriority = visible.filter(entry => entry.tag === 'low_priority')
   const isNew = (entry: RoomListEntry): boolean => isUnread(entry.unread)
   const spaceRow = (node: SpaceNode<RoomListEntry>): ReactElement => (
@@ -611,9 +623,6 @@ export function RoomList(): ReactElement {
   const pinnedRows = [...favouriteRows, ...pinnedSpaces.map(spaceRow)]
   const placeOf = (node: SpaceNode<RoomListEntry>): number =>
     Math.min(...inSpace(node).map(entry => visible.indexOf(entry)))
-  const selectedSpaceId = arranged.spaces.find(node =>
-    inSpace(node).some(entry => entry.room.id === selectedId)
-  )?.item.room.id
   useOpenRoomInView({
     selectedId,
     selectedSpaceId,

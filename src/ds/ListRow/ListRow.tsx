@@ -8,7 +8,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
-import { ROW_LINE, ROW_PILL } from '@/ds/RoomRow/RoomRow'
+import { ROW_LINE, ROW_PILL } from '@/ds/RoomRow/rowLooks'
 import { CAN_HOVER } from '@/ds/hover'
 
 const CONTENT_INSET = ROW_LINE.right
