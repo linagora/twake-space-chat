@@ -1,16 +1,15 @@
 import { type ReactElement } from 'react'
 
 import {
-  DialogContentText,
   FormControlLabel,
+  OptionCards,
   Radio,
   RadioGroup,
-  Typography
+  type PersonalizeStep as DialogStep
 } from '@linagora/twake-mui'
 
 import { type ComposerStyle } from '@/domain/composerStyle'
 import { type PersonalizeStep } from '@/domain/personalizedSteps'
-import { OptionCards } from '@/ds/OptionCards/OptionCards'
 import { TwoColumns } from '@/ds/TwoColumns/TwoColumns'
 
 import { PersonalizePreview } from './PersonalizePreview'
@@ -49,7 +48,7 @@ function ListStep({ id }: { id: 'density' | 'order' }): ReactElement {
         choices={(['comfortable', 'compact'] as const).map(choice => ({
           value: choice,
           label: t(`personalize.${choice}`),
-          testId: `personalize-${choice}`,
+          'data-testid': `personalize-${choice}`,
           preview: (
             <PersonalizePreview
               density={choice}
@@ -71,7 +70,7 @@ function ListStep({ id }: { id: 'density' | 'order' }): ReactElement {
       choices={(['recent', 'sections'] as const).map(choice => ({
         value: choice,
         label: t(`personalize.${choice}`),
-        testId: `personalize-${choice}`,
+        'data-testid': `personalize-${choice}`,
         preview: (
           <PersonalizePreview density={display.density} roomOrder={choice} />
         )
@@ -179,22 +178,18 @@ const STEPS: Record<
   }
 }
 
-export function PersonalizeStepBody({
-  id,
-  composer
-}: {
-  id: PersonalizeStep
-  composer: ComposerChoice
-}): ReactElement {
+/** The steps of the dialog, in the order of `ids` */
+export function usePersonalizeSteps(
+  ids: readonly PersonalizeStep[],
+  composer: ComposerChoice,
+  saveComposer: () => void
+): DialogStep[] {
   const { t } = useI18n()
-  const { title, help, body } = STEPS[id]
-  return (
-    <>
-      <DialogContentText>{t(help)}</DialogContentText>
-      <Typography variant="subtitle2" component="h3">
-        {t(title)}
-      </Typography>
-      {body(composer)}
-    </>
-  )
+  return ids.map(id => ({
+    id,
+    title: t(STEPS[id].title),
+    description: t(STEPS[id].help),
+    content: STEPS[id].body(composer),
+    ...(id === 'composer-choice-2' ? { onLeave: saveComposer } : {})
+  }))
 }

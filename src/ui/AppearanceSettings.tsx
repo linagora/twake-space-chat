@@ -7,6 +7,7 @@ import {
   Link,
   ListItemIcon,
   MenuItem,
+  OptionCards,
   Switch,
   TextField
 } from '@linagora/twake-mui'
@@ -14,7 +15,6 @@ import {
 import { isEmbedded } from '@/app/embedSignIn'
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
 import { useDense } from '@/ds/Density/Density'
-import { OptionCards } from '@/ds/OptionCards/OptionCards'
 import { ProfileChoices } from '@/ds/ProfileCard/ProfileCard'
 import {
   SettingHelper,
@@ -276,7 +276,7 @@ export function AppearanceSettings(): ReactElement {
           choices={(['comfortable', 'compact'] as const).map(choice => ({
             value: choice,
             label: t(`personalize.${choice}`),
-            testId: `density-${choice}`,
+            'data-testid': `density-${choice}`,
             preview: (
               <PersonalizePreview
                 density={choice}
@@ -303,7 +303,7 @@ export function AppearanceSettings(): ReactElement {
           choices={(['recent', 'sections'] as const).map(choice => ({
             value: choice,
             label: t(`personalize.${choice}`),
-            testId: `order-${choice}`,
+            'data-testid': `order-${choice}`,
             preview: (
               <PersonalizePreview
                 density={display.density}
