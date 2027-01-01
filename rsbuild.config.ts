@@ -7,6 +7,7 @@ import { pluginSentrySourceMaps } from '@linagora/twake-feedback/rsbuild'
 
 import { SUPPORTED_LANGUAGES } from './src/app/languages'
 import { versionFileContent } from './src/app/versionFile'
+import { WORKER_CHUNK, WORKER_FILES_META } from './src/domain/workerFilesMeta'
 
 const starting = Object.fromEntries(
   SUPPORTED_LANGUAGES.map(lang => {
@@ -39,6 +40,8 @@ if (livekitDependencies['@mediapipe/tasks-vision'] !== mediapipeVersion) {
     `@mediapipe/tasks-vision@${mediapipeVersion} is installed but @livekit/track-processors needs ${String(livekitDependencies['@mediapipe/tasks-vision'])}: pin it in package.json`
   )
 }
+const isWasm = (file: string): boolean => file.endsWith('.wasm')
+const isScript = (file: string): boolean => file.endsWith('.js')
 const buildFromEnv = process.env.BUILD_ID ?? ''
 const buildId = buildFromEnv !== '' ? buildFromEnv : Date.now().toString(36)
 
@@ -64,10 +67,42 @@ const pluginVersionFile: RsbuildPlugin = {
   }
 }
 
+const pluginWorkerFiles: RsbuildPlugin = {
+  name: 'twake-worker-files',
+  setup: api => {
+    api.modifyHTMLTags(({ headTags, bodyTags }, { compilation }) => {
+      const worker = compilation.namedChunks.get(WORKER_CHUNK)
+      if (!worker) throw new Error(`No chunk is named ${WORKER_CHUNK}`)
+      const chunks = [
+        ...[...worker.groupsIterable].flatMap(group => group.chunks),
+        ...worker.getAllReferencedChunks()
+      ]
+      const files = [
+        ...new Set(
+          chunks.flatMap(chunk => [
+            ...[...chunk.files].filter(isScript),
+            ...[...chunk.auxiliaryFiles].filter(isWasm)
+          ])
+        )
+      ]
+      if (!files.some(isWasm)) throw new Error('The worker loads no wasm')
+      headTags.push({
+        tag: 'meta',
+        attrs: {
+          name: WORKER_FILES_META,
+          content: files.map(file => `/${file}`).join(' ')
+        }
+      })
+      return { headTags, bodyTags }
+    })
+  }
+}
+
 export default defineConfig({
   plugins: [
     pluginReact(),
     pluginVersionFile,
+    pluginWorkerFiles,
     pluginSentrySourceMaps({ release: `${version}+${buildId}` })
   ],
   html: { template: './public/index.html', templateParameters: { starting } },
@@ -130,13 +165,27 @@ export default defineConfig({
       __MEDIAPIPE_VERSION__: JSON.stringify(mediapipeVersion)
     }
   },
-  resolve: { alias: { '@': './src' } },
+  resolve: {
+    alias: {
+      '@': './src',
+      // The `f` of twake-i18n brings date-fns with seven locales; dates are
+      // written with Intl (src/ui/format.ts), so nothing calls it
+      'date-fns/format': false,
+      'date-fns/formatDistanceToNow': false,
+      ...Object.fromEntries(
+        ['de', 'en-GB', 'es', 'fr', 'it', 'ru', 'vi'].map(locale => [
+          `date-fns/locale/${locale}`,
+          false
+        ])
+      )
+    }
+  },
   tools: {
     rspack: {
       module: {
         rules: [
           {
-            test: /[\\/]node_modules[\\/]@linagora[\\/]twake-mui[\\/]/,
+            test: /[\\/]node_modules[\\/]@linagora[\\/](twake-mui|twake-react-new-version)[\\/]/,
             sideEffects: false
           },
           {

@@ -31,7 +31,71 @@ component its index names would ship: 642 → 556 kB gzip (DECISION.md D649).
 Inter is a woff2 (344 kB, was an 859 kB TTF), preloaded in `index.html`,
 cached 30 days. `npm run build` writes a `.gz` (level 9) next to each text
 file (`scripts/precompress.mjs`) and nginx serves it with `gzip_static`; the
-rest is gzipped on the fly at level 6. The nginx image has no brotli.
+rest is gzipped on the fly at level 6.
+
+The nginx image has no brotli module, so the same script writes the brotli
+files (level 11) of `/static/` and `/assets/mediapipe/` under `dist/br/`, and
+`docker/nginx/default.conf` sends there a client that accepts `br`. It adds
+30 s to the build, most of it for the wasm. The bytes, then a cold load of the
+production build, account `perf` (318 rooms), 10 Mbit/s shared and 40 ms per
+request for the files of the app, 80 ms per request to Synapse, HTTP/1.1,
+8 alternated loads, median and range (2026-12-31):
+
+| | gzip | brotli |
+| --- | --- | --- |
+| Initial JavaScript | 681 kB | 555 kB |
+| Crypto wasm | 2 058 kB | 1 408 kB |
+| First paint, signed in | 908 ms (884–968) | 796 ms (776–808) |
+| Sign-in form, signed out | 1 392 ms (1 354–1 514) | 1 250 ms (1 192–1 274) |
+| First room | 4 887 ms (4 734–5 136) | 4 148 ms (4 092–4 246) |
+
+## What a session starts with
+
+The shared worker loads its chunks one after the other (`importScripts`), and
+the crypto wasm last, once the homeserver has answered `whoami`: on a cold load
+at 10 Mbit/s the link stayed mostly idle for half a second before its largest
+file. The build now lists these files in `index.html`
+(`<meta name="twake-chat:worker-files">`, `rsbuild.config.ts`), and a page about
+to start an account (a device kept from a sign-in, the return from the SSO, a
+frame) fetches them together into the HTTP cache as soon as its own scripts
+have run (`adapters/browser/workerFiles.ts`), once per build: a reload has them
+in the cache. The sign-in page fetches none of them. The image of the splash is
+preloaded, or it would wait behind them.
+
+Same bench as above, 8 alternated cold loads:
+
+| | Before | After |
+| --- | --- | --- |
+| First paint | 812 ms (792–868) | 772 ms (752–860) |
+| Session ready | 3 185 ms (3 132–3 264) | 2 596 ms (2 567–2 699) |
+| First room | 4 325 ms (4 145–4 481) | 3 704 ms (3 563–4 317) |
+
+## What the first page holds
+
+`main.tsx` and the session, the theme, the splash and the sign-in page. The
+screens of a signed-in account are one chunk (`ui/SignedIn.tsx`), asked for by
+the first scripts when an account is about to start, beside the files of the
+worker. The first page imports it through `ui/signedInPanel.tsx`, never through
+`ui/lazyPanels.tsx`: with the panels reachable from the first page, what they
+share with the screens split into forty small files, and the first room came no
+sooner. The state read from a component by the first page has a file of its own
+(`miniVideo.ts`, `languageWithoutAccount.ts`), and `date-fns` with its seven locales, brought by the unused
+`f` of `twake-i18n`, is left out (`rsbuild.config.ts`).
+
+Same bench, 8 alternated cold loads:
+
+| | Before | After |
+| --- | --- | --- |
+| Initial JavaScript, gzip (328 kB once merged with the tab of Teams) | 682 kB | 325 kB |
+| Initial JavaScript, brotli | 555 kB | 276 kB |
+| First paint, signed in | 780 ms (764–792) | 520 ms (504–524) |
+| Sign-in form, signed out | 1 303 ms (1 260–1 322) | 1 056 ms (992–1 090) |
+| First room | 3 702 ms (3 624–3 811) | 3 612 ms (3 534–3 701) |
+
+The three changes together (brotli, the files of the worker, this one), same
+bench: first paint 908 → 500 ms, sign-in form 1 377 → 1 019 ms, first room
+4 897 → 3 589 ms. On a reload with a warm cache (12 alternated), the session
+and the first room are within the noise: 907 → 937 ms and 1 893 → 1 931 ms.
 
 ## Memory of the media
 

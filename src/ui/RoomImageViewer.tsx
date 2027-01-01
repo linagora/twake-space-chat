@@ -7,7 +7,7 @@ import {
   ImageViewer,
   type ImageViewerProps
 } from '@/ds/ImageViewer/ImageViewer'
-import { setMiniVideo } from '@/ds/VideoPreview/MiniPlayer'
+import { setMiniVideo } from '@/ds/VideoPreview/miniVideo'
 
 import { useGifsOff } from './RoomGifsSection'
 import { useChatApp } from './chatAppContext'

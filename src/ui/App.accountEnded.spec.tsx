@@ -24,6 +24,9 @@ jest.mock('./useI18n', () => ({
 jest.mock('react-router', () => ({
   BrowserRouter: ({ children }: { children: unknown }) => children
 }))
+jest.mock('@/ds/SplashLoader/SplashLoader', () => ({
+  SplashLoader: () => null
+}))
 jest.mock('./RoomsScreen', () => ({ RoomsScreen: () => null }))
 jest.mock('./LiveUpdates', () => ({ LiveUpdates: () => null }))
 jest.mock('./useThemeMode', () => ({ SharedTheme: () => null }))

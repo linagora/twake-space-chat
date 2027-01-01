@@ -12,17 +12,6 @@ import { useSharedOverride } from './useSharedOverride'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 
-const MODE_STORAGE_KEY = 'mui-mode'
-
-export function followSystemByDefault(): void {
-  try {
-    if (localStorage.getItem(MODE_STORAGE_KEY) === null) {
-      localStorage.setItem(MODE_STORAGE_KEY, 'system')
-    }
-  } catch {
-    // Storage blocked: twake-mui keeps its light theme
-  }
-}
 const LOCAL_MODE_STORAGE_KEY = STORAGE_KEYS.localTheme
 
 function toThemeMode(value: string | null | undefined): ThemeMode {
@@ -75,7 +64,8 @@ export function SharedTheme(): null {
   useSharedOverride({
     shared,
     stashKey: LOCAL_MODE_STORAGE_KEY,
-    readCurrent: () => toThemeMode(localStorage.getItem(MODE_STORAGE_KEY)),
+    readCurrent: () =>
+      toThemeMode(localStorage.getItem(STORAGE_KEYS.themeMode)),
     restore: local => {
       setMode(toThemeMode(local))
     },

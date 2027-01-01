@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 
-const INITIAL_JS_GZIP_KB = 686
+const INITIAL_JS_GZIP_KB = 330
 
 const html = readFileSync('dist/index.html', 'utf8')
 const scripts = [...html.matchAll(/<script[^>]+src="(\/static\/[^"]+)"/g)].map(
@@ -18,7 +18,8 @@ if (gzipKb > INITIAL_JS_GZIP_KB) {
     `initial JavaScript ${gzipKb.toFixed(0)} kB gzip > ${String(INITIAL_JS_GZIP_KB)} kB`
   )
 }
-if (html.includes('.wasm')) failures.push('the first page loads WebAssembly')
+if (/<(?:script|link)[^>]+\.wasm/.test(html))
+  failures.push('the first page loads WebAssembly')
 
 process.stdout.write(
   `initial JavaScript: ${gzipKb.toFixed(0)} kB gzip (budget ${String(INITIAL_JS_GZIP_KB)} kB), ${String(scripts.length)} files\n`

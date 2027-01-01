@@ -35,6 +35,7 @@ export function connectSharedSession(): SharedSession | null {
     return shared
   }
   const worker = new SharedWorker(
+    /* webpackChunkName: "matrix-worker" */
     new URL('./matrixWorker.ts', import.meta.url),
     { type: 'module', name: workerNameOf(readWorkerGeneration(localStorage)) }
   )

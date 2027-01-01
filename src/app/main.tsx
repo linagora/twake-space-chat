@@ -18,21 +18,25 @@ import {
   TwakeMuiThemeProvider
 } from '@linagora/twake-mui'
 
+import { hasKnownDevice } from '@/adapters/browser/knownDevice'
+import { fetchWorkerFiles } from '@/adapters/browser/workerFiles'
+import { followSystemByDefault } from '@/adapters/browser/followSystemTheme'
 import { DensityProvider } from '@/ds/Density/Density'
-import { isMiniVideoSrc } from '@/ds/VideoPreview/MiniPlayer'
+import { isMiniVideoSrc } from '@/ds/VideoPreview/miniVideo'
 import { App } from '@/ui/App'
 import { CrashScreen, RootErrorBoundary } from '@/ui/RootErrorBoundary'
 import { useDisplayPreferences, useHighContrast } from '@/ui/displayPreferences'
+import { preloadSignedIn } from '@/ui/signedInPanel'
 import { revokeMediaUrls } from '@/ui/revokeMediaUrls'
-import { followSystemByDefault } from '@/ui/useThemeMode'
 
 import { loadConfig, readSentry, type AppConfig } from './config'
 import { isEmbedded, isSpaceEmbed, relayEmbedCallback } from './embedSignIn'
 import { startErrorReporting } from './errorReporting'
 import { I18nProvider } from './i18n'
-import { SessionProvider } from './session'
+import { CALLBACK_PATH, SessionProvider } from './session'
 import {
   findHostLanguage,
+  isHosted,
   isTeamsTab,
   relayTeamsWindow,
   stayAboveTeamsKeyboard,
@@ -47,6 +51,14 @@ if (relayEmbedCallback() || (await relayTeamsWindow())) {
   await new Promise(() => undefined)
 }
 await startTeamsTab()
+if (
+  hasKnownDevice() ||
+  window.location.pathname === CALLBACK_PATH ||
+  isHosted()
+) {
+  preloadSignedIn()
+  void fetchWorkerFiles()
+}
 followSystemByDefault()
 const sentryChunk = readSentry(window)
   ? import('@/adapters/sentry/SentryReporting')
