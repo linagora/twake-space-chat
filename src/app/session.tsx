@@ -526,16 +526,28 @@ function listenToWorker(shared: SharedWorker, config: AppConfig): void {
   })
 }
 
+const discovering = new Map<string, ReturnType<typeof discoverTwakeServices>>()
+
+function discoverEarly({ homeserverUrl, userId }: MatrixCredentials): void {
+  discovering.set(userId, discoverTwakeServices(homeserverUrl, userId))
+}
+
+function takeServices({
+  homeserverUrl,
+  userId
+}: MatrixCredentials): ReturnType<typeof discoverTwakeServices> {
+  const early = discovering.get(userId)
+  discovering.delete(userId)
+  return early ?? discoverTwakeServices(homeserverUrl, userId)
+}
+
 async function startAccountNow(
   config: AppConfig,
   credentials: MatrixCredentials,
   others: readonly AccountOf[]
 ): Promise<ReadyAccount | 'other-tab'> {
   const steal = sessionStorage.getItem(TAKE_OVER_KEY) !== null
-  const services = await discoverTwakeServices(
-    credentials.homeserverUrl,
-    credentials.userId
-  )
+  const services = await takeServices(credentials)
   const shared = connectSharedSession()
   let matrix: MatrixServices
   let started = credentials
@@ -800,23 +812,44 @@ async function signInWith(
   }
 }
 
+function prepareStart(account: MatrixCredentials): void {
+  const shared = connectSharedSession()
+  if (shared) void shared.control.prepare(account)
+  else {
+    void import('@/adapters/matrix/earlyAnswers')
+      .then(module => {
+        module.askEarly(account)
+        return undefined
+      })
+      .catch(expected('the start loads the same chunk and says the error'))
+  }
+}
+
 async function validOthers(
   config: AppConfig,
   accounts: readonly MatrixCredentials[],
   except: string
 ): Promise<MatrixCredentials[]> {
   const shared = connectSharedSession()
-  const running = (shared ? await runningWithin(shared.control) : null) ?? []
   const others = accounts.filter(account => account.userId !== except)
+  // Asked before the worker says what it runs: a cold worker takes longer to
+  // answer than the server. What an account already running gets is not read.
+  const running = shared ? runningWithin(shared.control) : null
   const checked = await Promise.all(
     others.map(async account => {
-      const live = running.find(other => other.userId === account.userId)
+      const isValid = isSessionValid(account)
+      discoverEarly(account)
+      prepareStart(account)
+      const live = (await running)?.find(
+        other => other.userId === account.userId
+      )
       if (live) return live
-      return (await isSessionValid(account)) ? account : null
+      return (await isValid) ? account : null
     })
   )
   for (const [index, account] of others.entries()) {
     if (checked[index]) continue
+    discovering.delete(account.userId)
     await forgetPersistentSession(vaultOf(config), account.userId)
   }
   return checked.filter(account => account !== null)

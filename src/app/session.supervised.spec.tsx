@@ -31,6 +31,7 @@ let mockSilentLogin = Promise.resolve()
 jest.mock('./sharedSession', () => ({
   connectSharedSession: () => ({
     control: {
+      prepare: () => Promise.resolve(),
       running: () => Promise.resolve([]),
       probe: () => Promise.resolve(true),
       stopAll: () => Promise.resolve(),

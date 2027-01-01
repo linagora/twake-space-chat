@@ -57,6 +57,7 @@ beforeEach(() => {
 jest.mock('./sharedSession', () => ({
   connectSharedSession: () => ({
     control: {
+      prepare: () => Promise.resolve(),
       running: () =>
         runningNever
           ? new Promise<MatrixCredentials[]>(() => undefined)

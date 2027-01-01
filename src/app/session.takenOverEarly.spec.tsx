@@ -61,6 +61,7 @@ jest.mock('./sharedSession', () => ({
     hasSharedWorker
       ? {
           control: {
+            prepare: () => Promise.resolve(),
             running: () => {
               return answer([...stored, ...startedElsewhere])
             },

@@ -68,6 +68,7 @@ jest.mock('./sharedSession', () => ({
     hasSharedWorker
       ? {
           control: {
+            prepare: () => Promise.resolve(),
             running: () => {
               workerAsked++
               return answer(stored)
@@ -151,6 +152,9 @@ jest.mock('@/adapters/matrix/persistentSession', () => ({
   forgetPersistentSession: () => Promise.resolve(),
   storePersistentSession: () => Promise.resolve(),
   saveActiveSession: () => Promise.resolve()
+}))
+jest.mock('@/adapters/matrix/earlyAnswers', () => ({
+  askEarly: () => undefined
 }))
 jest.mock('@/adapters/matrix/sessionStore', () => ({
   isSessionValid: () => Promise.resolve(true),
