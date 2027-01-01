@@ -2,7 +2,7 @@ import { useState, type ReactElement, type ReactNode } from 'react'
 
 import { Button, List } from '@linagora/twake-mui'
 
-const FIRST_ROWS = 5
+export const CAPPED_ROWS = 5
 const MORE_ROWS = 10
 
 export interface CappedListProps {
@@ -16,7 +16,7 @@ export function CappedList({
   keepRows = 0,
   labels
 }: CappedListProps): ReactElement {
-  const least = Math.max(FIRST_ROWS, keepRows)
+  const least = Math.max(CAPPED_ROWS, keepRows)
   const [shown, setShown] = useState(least)
   if (shown < keepRows) setShown(keepRows)
   const isAllShown = shown >= rows.length

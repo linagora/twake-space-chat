@@ -1,20 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMatch, useNavigate } from 'react-router'
 
-import { Bell, Discuss, Icon, Peoples, Setting } from '@linagora/twake-icons'
 import { useMediaQuery, useTheme } from '@linagora/twake-mui'
 
 import { computeTotalUnread } from '@/domain/readState'
 import { type BottomNavItem } from '@/ds/BottomNav/BottomNav'
-import {
-  BellFilled,
-  DiscussFilled,
-  PeoplesFilled,
-  SettingFilled
-} from '@/ds/icons'
 
 import { addOtherAccounts, useAccountsUnread } from './accounts'
 import { useChatApp } from './chatAppContext'
+import { frameItems, type FrameTab } from './frameItems'
 import { roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
@@ -43,81 +37,33 @@ export function useSections(): readonly BottomNavItem[] {
     useAccountsUnread(),
     userId
   ).mentionCount
-  return [
-    {
-      key: 'contacts',
-      icon: <Icon icon={Peoples} />,
-      selectedIcon: <Icon icon={PeoplesFilled} />,
-      label: t('frame.contacts'),
-      isSelected: isContacts,
-      'data-testid': 'nav-contacts',
-      onClick: () => {
-        app.tracking.trackUiAction({
-          name: 'app_frame_used',
-          target: 'contacts',
-          input: 'pointer'
-        })
-        void navigate(`${tabBase}/contacts`)
-      }
-    },
-    {
-      key: 'activity',
-      icon: <Icon icon={Bell} />,
-      selectedIcon: <Icon icon={BellFilled} />,
-      label: t('activity.title'),
-      isSelected: isActivity,
-      badge: {
-        count: mentionCount,
-        label: t('activity.mentionCount', {
-          smart_count: mentionCount
-        }),
-        isAlert: true
-      },
-      'data-testid': 'nav-activity',
-      onClick: () => {
-        app.tracking.trackUiAction({
-          name: 'app_frame_used',
-          target: 'activity',
-          input: 'pointer'
-        })
-        void navigate(`${tabBase}/activity`)
-      }
-    },
-    {
-      key: 'chat',
-      icon: <Icon icon={Discuss} />,
-      selectedIcon: <Icon icon={DiscussFilled} />,
-      label: t('frame.chat'),
-      isSelected: !isSettings && !isContacts && !isActivity,
-      badge: {
-        count: own.unreadCount,
-        label: t('rooms.unread', { smart_count: own.unreadCount })
-      },
-      'data-testid': 'nav-chat',
-      onClick: () => {
-        app.tracking.trackUiAction({
-          name: 'app_frame_used',
-          target: 'discussions',
-          input: 'pointer'
-        })
-        void navigate(tabBase || '/')
-      }
-    },
-    {
-      key: 'settings',
-      icon: <Icon icon={Setting} />,
-      selectedIcon: <Icon icon={SettingFilled} />,
-      label: t('rooms.settings'),
-      isSelected: isSettings,
-      'data-testid': 'open-settings',
-      onClick: () => {
-        app.tracking.trackUiAction({
-          name: 'settings_opened',
-          what: 'screen',
-          input: 'pointer'
-        })
-        void navigate('/settings')
-      }
+  const paths: Record<FrameTab, string> = {
+    contacts: `${tabBase}/contacts`,
+    activity: `${tabBase}/activity`,
+    chat: tabBase || '/',
+    settings: '/settings'
+  }
+  return frameItems(t, {
+    selected: isSettings
+      ? 'settings'
+      : isContacts
+        ? 'contacts'
+        : isActivity
+          ? 'activity'
+          : 'chat',
+    mentionCount,
+    unreadCount: own.unreadCount,
+    onOpen: tab => {
+      app.tracking.trackUiAction(
+        tab === 'settings'
+          ? { name: 'settings_opened', what: 'screen', input: 'pointer' }
+          : {
+              name: 'app_frame_used',
+              target: tab === 'chat' ? 'discussions' : tab,
+              input: 'pointer'
+            }
+      )
+      void navigate(paths[tab])
     }
-  ]
+  })
 }

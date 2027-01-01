@@ -4,11 +4,10 @@ import { Button } from '@linagora/twake-mui'
 
 import { type AppConfig } from '@/app/config'
 import { useSession } from '@/app/session'
-import { isTeamsTab } from '@/app/teamsTab'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
-import { SplashLoader } from '@/ds/SplashLoader/SplashLoader'
 
 import { LoginScreen } from './LoginScreen'
+import { StartingScreen } from './StartingScreen'
 import { SignedIn } from './signedInPanel'
 import { useI18n } from './useI18n'
 
@@ -18,10 +17,9 @@ export function App({ config }: { config: AppConfig }): ReactElement {
 
   if (state.status === 'loading') {
     return (
-      <SplashLoader
-        label={t('login.starting', { url: state.homeserverUrl })}
-        isLabelShown={isTeamsTab()}
-        data-testid="starting"
+      <StartingScreen
+        homeserverUrl={state.homeserverUrl}
+        lastRoomsOf={state.lastRoomsOf}
       />
     )
   }

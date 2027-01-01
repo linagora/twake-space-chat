@@ -4176,12 +4176,6 @@ On twake.app this client takes the host of the Flutter one, which serves under `
 - Send exactly one target, a Matrix `userId` or an `email` resolved through the same ToM lookup as D924.
 - **Risk**. An allowed client can create a DM and invite its recipient by opening the intent without a confirmation click. The CSP allows the configured Mail, Calendar and Space origins and Chat itself. The direct-chat handshake also requires the stack's `frameAncestors`.
 
-## D964. A video leaves with its index first (asked by Clément, 2026-12-21; completes D526)
-
-- The homeserver ignores `Range`: a `.mov` or `.mp4` whose `moov` follows its media plays only once downloaded whole. `uploadAttachment` moves it first, no re-encoding, in a clear room only. In any doubt the file leaves unchanged. Videos already sent stay slow.
-- **Matrix spec** (D418): not concerned.
-- `src/domain/videoIndex.ts`.
-
 ## D965. The CI is one job on a GitHub runner (asked by Clément, 2026-12-21; updates D922, reverses D881, D882, D911, D935)
 
 The `linagora` runners are shared by the organisation: in seven days this repository sent them about 2,480 CI jobs, 235 hours, up to 37 at once. Each push of a pull request took nine, and each of the nine installed the project again to run one spec file at a time.
@@ -4246,3 +4240,9 @@ In the tab alone (`isTeamsTab`): elsewhere Chat keeps its screens and its words.
 - **Downloads**: the chip of a file that a click downloads shows a sign.
 - **Undo**: what the homeserver cannot give back goes through `undoable`, which waits eight seconds, or until the session ends. A page that is hidden or closes asks the homeserver itself (`LastRequests`): the shared worker goes with it.
 - **Overlap**: the messages stop at the header and at the composer; the page stays above the keyboard of iOS.
+
+## D972. A reload shows the last room list until the first sync (decided, 2027-01-01; updates D518)
+
+- **Shown**: names, avatars and order of the last list. Never a count, a time nor a preview (D518).
+- **Kept**: 40 rows per account in `localStorage`. Room names, which Matrix does not encrypt; no word of a message.
+- **Dropped**: with the account, and at once on a 401. Never used under `/embed/`, `/intents` nor in the tab of Teams.

@@ -1,4 +1,5 @@
 import {
+  startTransition,
   useContext,
   useEffect,
   useMemo,
@@ -233,6 +234,53 @@ function localpartOf(userId: string): string {
   return userId.replace(/^@/, '').split(':')[0] ?? ''
 }
 
+// The rows are drawn while the page has nothing to do but wait: once the worker
+// is asked for the account, or on a slow network after this delay. Drawn before,
+// they would hold that request back, and the live list with it.
+const LAST_ROOMS_DELAY_MS = 120
+const lastRoomsDrawing: { draw: (() => void) | null } = { draw: null }
+
+function drawLastRoomsSoon(draw: () => void): void {
+  const once = (): void => {
+    if (lastRoomsDrawing.draw !== once) return
+    lastRoomsDrawing.draw = null
+    draw()
+  }
+  lastRoomsDrawing.draw = once
+  setTimeout(once, LAST_ROOMS_DELAY_MS)
+}
+
+function showLastRooms(
+  accounts: readonly AccountOf[],
+  active: string | null
+): void {
+  const shown = isEmbedded()
+    ? undefined
+    : (accounts.find(({ userId }) => userId === active) ?? accounts[0])
+  startTransition(() => {
+    setSessionState?.(state =>
+      state.status !== 'loading' || state.lastRoomsOf?.userId === shown?.userId
+        ? state
+        : {
+            ...state,
+            lastRoomsOf: shown && {
+              userId: shown.userId,
+              homeserverUrl: shown.homeserverUrl
+            }
+          }
+    )
+  })
+}
+
+function forgetLastRooms(userId: string): void {
+  clearRoomListCache(localStorage, userId)
+  setSessionState?.(state =>
+    state.status === 'loading' && state.lastRoomsOf?.userId === userId
+      ? { ...state, lastRoomsOf: undefined }
+      : state
+  )
+}
+
 async function forgetAccount(
   config: AppConfig,
   credentials: AccountOf,
@@ -240,7 +288,7 @@ async function forgetAccount(
 ): Promise<void> {
   await forgetPersistentSession(vaultOf(config), credentials.userId)
   if (!keepDevice) forgetDeviceId(localStorage, credentials)
-  clearRoomListCache(localStorage, credentials.userId)
+  forgetLastRooms(credentials.userId)
   clearContactNamesCache(localStorage, credentials.userId)
   // The end of an account never waits for the notification service
   void unpairFromTeams(config, credentials.userId)
@@ -487,14 +535,16 @@ async function startInWorker(
   listenToWorker(shared, config)
   workerAccounts.set(credentials.userId, credentials)
   try {
+    const started = shared.control.start(credentials, {
+      liveKitUrl: services.liveKitUrl,
+      suggestionsUserId: services.suggestionsUserId,
+      sideServiceUserId: services.sideServiceUserId,
+      openRoomId: roomIdOfPath(window.location.pathname),
+      ...(isHosted() && { waitMs: EMBED_LOCK_WAIT_MS })
+    })
+    lastRoomsDrawing.draw?.()
     return await withTimeout(
-      shared.control.start(credentials, {
-        liveKitUrl: services.liveKitUrl,
-        suggestionsUserId: services.suggestionsUserId,
-        sideServiceUserId: services.sideServiceUserId,
-        openRoomId: roomIdOfPath(window.location.pathname),
-        ...(isHosted() && { waitMs: EMBED_LOCK_WAIT_MS })
-      }),
+      started,
       START_TIMEOUT_MS + (isHosted() ? EMBED_LOCK_WAIT_MS : 0),
       'chat_start_failed'
     )
@@ -850,6 +900,7 @@ async function validOthers(
   for (const [index, account] of others.entries()) {
     if (checked[index]) continue
     discovering.delete(account.userId)
+    forgetLastRooms(account.userId)
     await forgetPersistentSession(vaultOf(config), account.userId)
   }
   return checked.filter(account => account !== null)
@@ -891,14 +942,23 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
           config.homeserverUrl
         )
       : stored.accounts
-    const valid = await validOthers(config, candidates, '')
     const named = url.searchParams.get('account')
     if (named !== null) {
       url.searchParams.delete('account')
       window.history.replaceState(null, '', url.pathname + url.search)
     }
+    const active = named ?? stored.active
+    drawLastRoomsSoon(() => {
+      showLastRooms(candidates, active)
+    })
+    const valid = await validOthers(config, candidates, '')
+    if (valid.length < candidates.length) {
+      drawLastRoomsSoon(() => {
+        showLastRooms(valid, active)
+      })
+    }
     if (valid.length > 0) {
-      return startAccounts(config, valid, named ?? stored.active)
+      return startAccounts(config, valid, active)
     }
     const lastUserId =
       candidates.find(account =>

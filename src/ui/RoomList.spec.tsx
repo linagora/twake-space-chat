@@ -1,18 +1,27 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within
+} from '@testing-library/react'
 import type * as ReactModule from 'react'
-import { createElement } from 'react'
+import { createElement, type ReactElement } from 'react'
 
+import { readLastRooms } from '@/app/lastRooms'
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import type * as RoomRowModule from '@/ds/RoomRow/RoomRow'
 import { type RoomRowProps } from '@/ds/RoomRow/RoomRow'
 import { itShowsItsBarWhileScrolling } from '@/test/barShownOnScroll'
 import { aRoom } from '@/test/builders'
 import { longestFadeOrMove, withAncestors } from '@/test/motion'
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 import { withToasts } from '@/test/withToasts'
 
+import { LastRoomsList } from './LastRoomsList'
 import { RoomList } from './RoomList'
 import { chatKeys } from './queries'
 
@@ -276,6 +285,89 @@ describe('RoomList', () => {
       expect(screen.getAllByTestId('room-row')).toHaveLength(rooms.length)
     })
     expect(screen.queryByTestId('room-list-skeleton')).toBeNull()
+  })
+
+  it('shows the rooms of the last screen, with no count nor word of a message, until the first sync is read', async () => {
+    const hide = (state: string): void => {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        value: state
+      })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+    localStorage.clear()
+    await import('./lastRoomsParts')
+    jest.useFakeTimers({ doNotFake: ['performance'] })
+    try {
+      await renderList()
+      await act(() => jest.advanceTimersByTimeAsync(1000))
+      expect(localStorage.getItem('twake-chat.rooms:account')).toBeNull()
+      await act(() => jest.advanceTimersByTimeAsync(8000))
+      expect(localStorage.getItem('twake-chat.rooms:account')).not.toBeNull()
+    } finally {
+      jest.useRealTimers()
+    }
+    localStorage.clear()
+    hide('hidden')
+    hide('visible')
+    cleanup()
+    const kept = localStorage.getItem('twake-chat.rooms:account')
+    expect(kept).toContain('Room 19')
+    expect(kept).not.toMatch(/Message|Bob|unread/)
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } }
+    })
+    Element.prototype.scrollIntoView = () => undefined
+    client.setQueryData(chatKeys.rooms('account'), [])
+    client.setQueryData(chatKeys.sync('account'), 'initial')
+    const lastRooms = readLastRooms('account')
+    if (!lastRooms) throw new Error('nothing kept')
+    const listOf = (isStarting: boolean): ReactElement => (
+      <QueryClientProvider client={client}>
+        {isStarting ? (
+          <LastRoomsList
+            last={lastRooms}
+            owner={{ userId: 'account', homeserverUrl: '' }}
+            selectedId={null}
+            onOpen={() => undefined}
+          />
+        ) : (
+          <RoomList />
+        )}
+      </QueryClientProvider>
+    )
+    const { rerender } = renderWithTheme(listOf(true))
+    const drawn = screen.getAllByTestId('last-room-row')
+    rerender(themed(listOf(false)))
+    const last = screen.getAllByTestId('last-room-row')
+    expect(
+      last.map(row => within(row).getByTestId('room-name').textContent)
+    ).toEqual(rooms.slice(0, last.length).map(({ room }) => room.name))
+    expect(last).toEqual(drawn)
+    expect(last[0]?.getAttribute('aria-current')).toBe('page')
+    expect(screen.queryByTestId('room-list-skeleton')).toBeNull()
+    fireEvent.click(screen.getByText('Room 3'))
+    expect(mockNavigate).toHaveBeenCalledWith(
+      `/rooms/${encodeURIComponent('!room3')}`
+    )
+
+    act(() => {
+      client.setQueryData(chatKeys.sync('account'), 'ready')
+    })
+    await waitFor(() => {
+      expect(client.isFetching()).toBe(0)
+    })
+    expect(screen.getAllByTestId('last-room-row')).toHaveLength(last.length)
+
+    act(() => {
+      client.setQueryData(chatKeys.rooms('account'), copied(rooms))
+    })
+    await waitFor(() => {
+      expect(screen.getAllByTestId('room-row')).toHaveLength(rooms.length)
+    })
+    expect(screen.queryByTestId('last-room-row')).toBeNull()
+    localStorage.clear()
   })
 
   it('keeps the skeleton while the window holds no room, then says what is still loading', async () => {

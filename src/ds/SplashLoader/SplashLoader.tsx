@@ -7,6 +7,8 @@ import { visuallyHidden } from '../visuallyHidden'
 export interface SplashLoaderProps {
   label: string
   isLabelShown?: boolean
+  /** Without the animation, for a screen about to give way. */
+  isStill?: boolean
   'data-testid'?: string
 }
 
@@ -41,13 +43,14 @@ function ShownLabel({ label }: { label: string }): ReactElement {
 export function SplashLoader({
   label,
   isLabelShown = false,
+  isStill = false,
   'data-testid': testId
 }: SplashLoaderProps): ReactElement {
   const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const node = box.current
-    if (!node) return
+    if (!node || isStill) return
     let destroy: (() => void) | undefined
     let gone = false
     void import('lottie-web/build/player/lottie_light').then(
@@ -78,7 +81,7 @@ export function SplashLoader({
       gone = true
       destroy?.()
     }
-  }, [])
+  }, [isStill])
 
   return (
     <Box

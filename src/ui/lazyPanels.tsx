@@ -16,6 +16,7 @@ import { type MessageSelectionBar as MessageSelectionBarType } from './MessageSe
 import { loadEmojiCatalog } from './emojis'
 import { ForumSkeleton } from './forum/ForumSkeleton'
 import { orLoadFailed, panel, remember, type Loader } from './panel'
+import { whenIdle } from './whenIdle'
 
 const loaders = {
   CallView: () =>
@@ -211,16 +212,7 @@ export function prefetchPanels(lang?: string): () => void {
       void remember(load)().catch(() => null)
     if (lang) void loadEmojiCatalog(lang).catch(() => null)
   }
-  if (typeof requestIdleCallback !== 'function') {
-    const timer = setTimeout(run, 2000)
-    return () => {
-      clearTimeout(timer)
-    }
-  }
-  const handle = requestIdleCallback(run, { timeout: 5000 })
-  return () => {
-    cancelIdleCallback(handle)
-  }
+  return whenIdle(run)
 }
 
 const LazySelectionBar = lazy(

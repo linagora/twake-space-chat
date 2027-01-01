@@ -18,11 +18,17 @@ const write = (key: string, view: RoomListView): void => {
   }
 }
 
+const keyOf = (accountKey: string): string =>
+  `${STORAGE_KEYS.roomListView}:${accountKey}`
+
+export const readKeptView = (accountKey: string): RoomListView =>
+  read(keyOf(accountKey))
+
 export function useKeptView(
   accountKey: string,
   folderCreated: string | undefined
 ): [RoomListView, (view: RoomListView) => void] {
-  const key = `${STORAGE_KEYS.roomListView}:${accountKey}`
+  const key = keyOf(accountKey)
   const [view, setView] = useState<RoomListView>(() =>
     folderCreated
       ? (`${FOLDER_VIEW}${folderCreated}` as RoomListView)

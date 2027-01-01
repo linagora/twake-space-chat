@@ -182,6 +182,28 @@ What changed (the room list shows without waiting for contact names):
   loading. Not measured: the cost of decrypting the previews of each step on
   an encrypted account.
 
+### The last known list, until the first sync
+
+Until the sync answered, a reload showed a splash, then a skeleton. The last
+list drawn (names, avatars, order; no count, time nor preview, D972) now stands
+there, in the place of the live rows, which take over without a move. Production
+images, account `perf`, 9 reloads per image, alternated, median (min to max), in
+ms (2026-12-31):
+
+| Reload                               | Before                 | After                  |
+| ------------------------------------ | ---------------------- | ---------------------- |
+| First known row, 80 ms per request   | 1 961 (1 607 to 2 110) | 310 (246 to 406)       |
+| Live list, 80 ms                     | 1 934 (1 588 to 2 082) | 1 910 (1 441 to 2 170) |
+| First known row, no added latency    | 750 (638 to 1 129)     | 287 (186 to 378)       |
+| Live list, no added latency          | 733 (628 to 1 121)     | 790 (645 to 1 270)     |
+| Layout shift, 80 ms                  | 0.039                  | 0.006                  |
+
+A second round gives 1 825 → 280 and 916 → 312 for the first known row, 1 802 →
+1 834 and 907 → 931 for the live list. With no latency the live list may come 20
+to 60 ms later: the worker starts while the page draws. The rows, a chunk apart,
+are only those that fit the window, and are moved to the live list, not drawn
+twice.
+
 ### The parents of the relations
 
 For a reaction, an edit or a poll answer whose parent is not loaded,
