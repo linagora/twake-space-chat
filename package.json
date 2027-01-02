@@ -64,6 +64,8 @@
     "@rsbuild/plugin-react": "^2.1.1",
     "@rslint/core": "0.11.2",
     "@sentry/bundler-plugins": "^11.27.0",
+    "@swc/core": "^1.16.32",
+    "@swc/jest": "^0.2.39",
     "@tanstack/eslint-plugin-query": "^5.108.7",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
@@ -83,7 +85,6 @@
     "oxlint-tsgolint": "^7.0.2006",
     "patch-package": "^8.0.1",
     "prettier": "^3.10.3",
-    "ts-jest": "^29.4.15",
     "typescript": "^6.0.3"
   },
   "overrides": {
