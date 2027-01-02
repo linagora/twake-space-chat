@@ -2723,10 +2723,6 @@ the main branch reached 891 kB and its build failed the 880 kB budget.
 The budget is 900 kB. To win it back: load later what twake-mui 18 pulls
 in at start (its markdown parser).
 
-## D498. TypeScript 6, not 7 yet (asked by Clément, 2026-10-29)
-
-The app moves to TypeScript 6.0. TypeScript 7 (the compiler written in Go) waits: `ts-jest` (`<7`) and `typescript-eslint` (`<6.1.0`) do not accept it yet, and `npm ci` fails on it (Dependabot PR 832, closed). With 6.0: the types of Rsbuild declare the stylesheets imported for their side effect, the tests compile with `moduleResolution: bundler` (`node10` is deprecated) and an explicit `rootDir`. The `e2e/` package keeps its own TypeScript.
-
 ## D503. The rooms of the last messages are in the list, whatever the server window (asked by Clément, 2026-10-30)
 
 A user with thousands of rooms missed two recent direct chats that Flutter listed. Synapse fills the window of sliding sync (`[0, 99]`) with the rooms of the last event of any type (MSC4186 « Activity ordering »): a bot renamed in many older rooms pushes a recent chat out of it, and the list only showed it after scrolling to the end. When the account has more rooms than the window, the client reads once, after the first response and after an error of the sync, the `bump_stamp` of every room (last message) on a connection of its own, without timeline, state or extensions (`fetchRoomIndex`; a list on the sync of the client would make the SDK build a room for each). The first 100 by `bump_stamp` that the sync has not brought are subscribed to with the full state (`pickCatchUpRooms`), next to the open room, and come to the list as any other. `bump_stamp` chooses, it never sorts: the list keeps the time of the last message. Measured on the stack: 2 000 rooms, 436 kB, 1.1 to 2.6 s, in the background.
@@ -2775,15 +2771,6 @@ Audit findings 23 and 24: images and avatars were downloaded again after 5 minut
 - `e2e/scripts/run.sh` is the one entry point of an e2e run: the requested tests, then always the tests tagged `perf` alone (one worker, after the others), then `scripts/perf-report.mjs`. It fails when either run failed or a measure regresses.
 - The perf tests record their measures in the page (not the driver) in `.e2e/perf/current.jsonl`, a room open as the median of 3; the report keeps a history keyed by machine and compares with the median of the last 5 runs of that machine (tolerance 25 %, two runs in a row; the committed `e2e/perf-baseline.json` only as a fallback for the same machine; the encrypted room measures are reported, never failing). The ceilings of `perf-large` apply with `E2E_APP_URL` (production image) only.
 - The nightly keeps the history across nights, uploads it for 90 days and fails on a regression: that is the monitoring signal.
-
-## D541. Oxlint runs the type-aware lint, ESLint the rest (asked by Clément, 2026-11-01)
-
-The lint took 4 min 15 of the 5 min 30 of a pull request check: the type-aware rules of typescript-eslint parse the whole project.
-
-- `npm run lint` runs Oxlint (`.oxlintrc.json`, type-aware through `oxlint-tsgolint`), then ESLint. Oxlint takes every rule it implements, `no-unnecessary-condition` and `prefer-optional-chain` included; Prettier and the TanStack Query rules run in it as JS plugins.
-- ESLint parses without the types and keeps what Oxlint lacks: `no-restricted-syntax`, `no-restricted-imports` by folder (Oxlint takes no `ignores` in an override), `react-hooks/exhaustive-deps` with its baseline `eslint-suppressions.json` (#742), and the import order. `eslint-plugin-oxlint` turns off in ESLint what Oxlint runs.
-- Locally: about 6 s for Oxlint and 10 s for ESLint, in place of 4 minutes.
-- Oxlint now sees one deprecated option, `e2ee` of livekit-client: kept, as `encryption` also encrypts the data channel of the call.
 
 ## D543. A public room stays on its server (asked by Clément, 2026-11-02; completes D388, D516)
 
@@ -3036,7 +3023,7 @@ by someone who did not see.
 - The caller stays in the call when the ring ends with no answer: the app does not hang up for them (Clément, 2026-11-05).
 - **Limits**: two accounts of one person in the same room share one notification, whose Decline answers for the account notified; the tag holds no account because a pusher registered before this would not send it, and the page and the worker would no longer close the same notification. A new ring of the same room arriving while the page loads after a click is answered.
 
-## D582. Quality gates as a ratchet: complexity 10, 300 lines a file, knip in the CI (asked by Clément, 2026-11-06)
+## D582. Quality gates as a ratchet: complexity 10, 300 lines a file, knip in the CI (asked by Clément, 2026-11-06; updated by D973, 2027-01-02)
 
 Agents and people could add long files and tangled functions without anything failing. The gates below fail the CI (`npm run lint`, `npm run knip`) at the first new violation; today's debt is frozen and may only shrink.
 
@@ -3634,7 +3621,7 @@ Clément asked for usage statistics of the assistant (messages exchanged per use
 - **Matrix spec** (D418): not concerned, analytics only.
 - `src/adapters/analytics/HttpAnalytics.ts`, `src/ui/QuestionAnswers.tsx`, `src/ui/AssistantQuestionHost.tsx`, `src/application/useCases/assistant.ts`, `src/application/analytics/events.ts`; `docs/analytics.md`, `docs/assistant-analytics-plan.md`.
 
-## D884. A pull request runs ESLint on its changed files alone (asked by Clément, 2026-12-03; updates D412, D541)
+## D884. A pull request runs ESLint on its changed files alone (asked by Clément, 2026-12-03; updates D412, D541; updated by D973, 2027-01-02)
 
 Clément asked to drop ESLint for Oxlint, to shorten the check of a pull request. Tried on Oxlint 1.93.0 and given up: it has no equivalent of `eslint-suppressions.json` (D582), and it ignores the 118 `eslint-disable` comments of `no-restricted-syntax` once the rule comes from a JS plugin.
 
@@ -3913,7 +3900,7 @@ Mac, the banner of the second replaces the first after about 1 s.
 - **Matrix spec** (D418): not concerned.
 - `scripts/check-budgets.mjs`.
 
-## D917. Four more lint ratchets: module `let`, literal query key, `as never`, web storage (asked by Clément, 2026-12-10; extends D582, D445, D443, D447)
+## D917. Four more lint ratchets: module `let`, literal query key, `as never`, web storage (asked by Clément, 2026-12-10; extends D582, D445, D443, D447; updated by D973, 2027-01-02)
 
 Issues #737, #739, #743. Same rule as D582: today's sites are frozen in `eslint-suppressions.json`, a count may only shrink (`scripts/check-suppressions.mjs`, `npx eslint . --prune-suppressions`). Production code only: specs and `src/test/` are out.
 
@@ -4246,3 +4233,13 @@ In the tab alone (`isTeamsTab`): elsewhere Chat keeps its screens and its words.
 - **Shown**: names, avatars and order of the last list. Never a count, a time nor a preview (D518).
 - **Kept**: 40 rows per account in `localStorage`. Room names, which Matrix does not encrypt; no word of a message.
 - **Dropped**: with the account, and at once on a 401. Never used under `/embed/`, `/intents` nor in the tab of Teams.
+
+## D973. TypeScript 7: Rslint runs the lint ESLint ran, SWC compiles the tests (asked by Crash--, CTO, 2027-01-02; replaces D498, D541; updates D582, D884, D917)
+
+TypeScript 7 is asked by Crash-- (CTO); the way there is proposed, for Clément to confirm.
+
+- **Lint**: `npm run lint` runs Oxlint as before (type-aware through `oxlint-tsgolint`, Prettier and the TanStack Query rules as JS plugins), then Rslint (`rslint.config.mjs`) in place of ESLint: the rules by folder, `react-hooks/exhaustive-deps`, the import order, complexity, max-lines and the ratchets of `scripts/eslint-ratchets.js`. Rslint reads the same `eslint-suppressions.json` and the `eslint-disable` comments. Where D582, D884 and D917 say ESLint, read Rslint (`npx rslint --suppressions-location eslint-suppressions.json --prune-suppressions`).
+- **Why not ESLint**: typescript-eslint and eslint-config-cozy-app refuse TypeScript 7 as a peer.
+- **Tests**: `@swc/jest` in place of `ts-jest`, which refuses TypeScript 7. It does not check the types: `npm run typecheck` does. TypeScript 7 has no JavaScript API: a spec that compiles a source file uses `@swc/core`.
+- **Peer left**: `@typescript-eslint/utils`, under the TanStack plugin of Oxlint, asks TypeScript `<6.1.0`; npm installs over it with a warning, and `npm ci` passes.
+- **Build**: starts from `getTwakeRsbuildConfig()` (`@linagora/twake-rsbuild-config`), without its split chunks.
