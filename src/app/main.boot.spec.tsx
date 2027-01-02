@@ -2,8 +2,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { transformSync } from '@swc/core'
 import type * as TestingLibrary from '@testing-library/react'
-import ts from 'typescript'
 
 let testing: typeof TestingLibrary
 const act = (callback: () => Promise<void>): Promise<void> =>
@@ -78,17 +78,15 @@ jest.mock('@/adapters/sentry/SentryReporting', () => {
   }
 })
 
-const MAIN = ts.transpileModule(
-  readFileSync(join(__dirname, 'main.tsx'), 'utf8'),
-  {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-      jsx: ts.JsxEmit.ReactJSX,
-      esModuleInterop: true
-    }
-  }
-).outputText
+const MAIN = transformSync(readFileSync(join(__dirname, 'main.tsx'), 'utf8'), {
+  filename: 'main.tsx',
+  jsc: {
+    parser: { syntax: 'typescript', tsx: true },
+    target: 'es2022',
+    transform: { react: { runtime: 'automatic' } }
+  },
+  module: { type: 'commonjs' }
+}).code
 
 function startPage(): Promise<void> {
   // eslint-disable-next-line @typescript-eslint/no-implied-eval -- runs main.tsx
