@@ -60,8 +60,8 @@
     "web-vitals": "6.2.3"
   },
   "devDependencies": {
+    "@linagora/twake-rsbuild-config": "^1.0.0",
     "@rsbuild/core": "^2.4.0",
-    "@rsbuild/plugin-react": "^2.1.2",
     "@rslint/core": "0.11.2",
     "@sentry/bundler-plugins": "^11.27.0",
     "@swc/core": "^1.16.32",
