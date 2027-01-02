@@ -79,6 +79,18 @@ test('starting a conversation with someone twice opens the same room', async ({
   await startWithBob()
   const rooms = screen.getByTestId('room-row')
   await expect(rooms.first()).toBeVisible()
+  // The rows below the screen come in a second render: counted before it, they
+  // would read as new rooms
+  await expect
+    .poll(() =>
+      browser.evaluate(
+        () =>
+          document.querySelectorAll(
+            '[data-testid="room-list"] li[data-select-id][aria-hidden]'
+          ).length
+      )
+    )
+    .toBe(0)
   const count = await rooms.count()
   const url = await browser.url()
 

@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
-import { bobEncryptsRoom, createRoom } from './rooms'
+import { aliceEncryptsRoom, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -206,7 +206,7 @@ test('the preview of a link goes when its room is encrypted while it is read', a
     timeout: 30_000
   })
 
-  await bobEncryptsRoom(roomId)
+  await aliceEncryptsRoom(roomId)
 
   await expect(screen.getByTestId('link-preview')).toHaveCount(0, {
     timeout: 30_000
