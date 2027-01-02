@@ -21,7 +21,35 @@ const noExpectedDisable = {
     Program: () => {
       for (const comment of context.sourceCode.getAllComments())
         if (
-          /eslint-disable.*no-restricted-syntax.*expected:/.test(comment.value)
+          /(eslint|rslint)-disable.*no-restricted-syntax.*expected:/.test(
+            comment.value
+          )
+        )
+          context.report({ loc: comment.loc, messageId: 'found' })
+    }
+  })
+}
+
+// ESLint's spaced-comment ('always', block exceptions '*'), which Rslint does not port:
+// its patterns for the marker '*', which ESLint adds to line and block comments
+const spacedCommentPattern = {
+  Line: /^\*?\s/u,
+  Block: /^\*?(?:\s|\*+(?:$|[\r\n\u2028\u2029]))/u
+}
+const spacedComment = {
+  meta: {
+    type: 'layout',
+    schema: [],
+    messages: { found: 'Expected a space or tab after the comment marker.' }
+  },
+  create: context => ({
+    Program: () => {
+      for (const comment of context.sourceCode.getAllComments())
+        if (
+          comment.type !== 'Shebang' &&
+          comment.value !== '' &&
+          comment.value !== '*' &&
+          !spacedCommentPattern[comment.type].test(comment.value)
         )
           context.report({ loc: comment.loc, messageId: 'found' })
     }
@@ -31,6 +59,7 @@ const noExpectedDisable = {
 export default {
   rules: {
     'no-expected-disable': noExpectedDisable,
+    'spaced-comment': spacedComment,
     'no-module-let': bySelector(
       'Program > VariableDeclaration[kind="let"], Program > ExportNamedDeclaration > VariableDeclaration[kind="let"]',
       'A module-level `let` is state every test and every account shares: keep it in a closure, a class or a store.'

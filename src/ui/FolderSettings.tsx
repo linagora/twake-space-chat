@@ -28,11 +28,11 @@ import { folderView, isInView } from '@/domain/roomListView'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
-import { Stack } from '@/ds/Stack/Stack'
 import {
   SettingHelper,
   SettingsSection
 } from '@/ds/SettingsSection/SettingsSection'
+import { Stack } from '@/ds/Stack/Stack'
 import { MoreVert } from '@/ds/icons'
 
 import { ConfirmDialog } from './ConfirmDialog'

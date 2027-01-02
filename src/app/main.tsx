@@ -18,16 +18,16 @@ import {
   TwakeMuiThemeProvider
 } from '@linagora/twake-mui'
 
+import { followSystemByDefault } from '@/adapters/browser/followSystemTheme'
 import { hasKnownDevice } from '@/adapters/browser/knownDevice'
 import { fetchWorkerFiles } from '@/adapters/browser/workerFiles'
-import { followSystemByDefault } from '@/adapters/browser/followSystemTheme'
 import { DensityProvider } from '@/ds/Density/Density'
 import { isMiniVideoSrc } from '@/ds/VideoPreview/miniVideo'
 import { App } from '@/ui/App'
 import { CrashScreen, RootErrorBoundary } from '@/ui/RootErrorBoundary'
 import { useDisplayPreferences, useHighContrast } from '@/ui/displayPreferences'
-import { preloadSignedIn } from '@/ui/signedInPanel'
 import { revokeMediaUrls } from '@/ui/revokeMediaUrls'
+import { preloadSignedIn } from '@/ui/signedInPanel'
 
 import { loadConfig, readSentry, type AppConfig } from './config'
 import { isEmbedded, isSpaceEmbed, relayEmbedCallback } from './embedSignIn'

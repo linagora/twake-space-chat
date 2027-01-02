@@ -8,12 +8,12 @@ import { resolvePx } from '@/test/cssPx'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 import { setShellViewport } from '@/test/shellViewport'
 
-import { FloatingWindow, FloatingWindowStack } from './FloatingWindow'
-import { FloatingWindowsGap } from './FloatingWindowsGap'
 import { ChatShell } from '../ChatShell/ChatShell'
 import { DetailPage } from '../DetailPage/DetailPage'
 import { Stack } from '../Stack/Stack'
 import { Timeline, type TimelineProps } from '../Timeline/Timeline'
+import { FloatingWindow, FloatingWindowStack } from './FloatingWindow'
+import { FloatingWindowsGap } from './FloatingWindowsGap'
 
 interface Box {
   top: number

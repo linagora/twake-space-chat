@@ -1,10 +1,10 @@
 import { type Forum, type ForumError } from '@/application/ports/Forum'
+import { computeAttachmentKind } from '@/domain/attachment'
 import {
   type ForumPost,
   type ForumStatus,
   type NewForumPost
 } from '@/domain/forum'
-import { computeAttachmentKind } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
 
 export class InMemoryForum implements Forum {

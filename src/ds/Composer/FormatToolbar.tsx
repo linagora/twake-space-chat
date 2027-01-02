@@ -9,15 +9,15 @@ import {
   type Theme
 } from '@linagora/twake-mui'
 
+import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
+import { hasCommandModifier } from '../commandModifier'
+import { unfolding } from '../motion'
+import { IS_MAC } from '../platform'
 import { type ScribeBarProps } from './ScribeBar'
 import { type FormatShortcut, type TextFormat } from './applyFormat'
 import { FORMAT_ICONS } from './formatIcons'
 import { ROW_ICON, rowButtonSx } from './rowButton'
 import { type Formatting } from './useFormatting'
-import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
-import { hasCommandModifier } from '../commandModifier'
-import { unfolding } from '../motion'
-import { IS_MAC } from '../platform'
 
 export interface FormattingLabels {
   label: string

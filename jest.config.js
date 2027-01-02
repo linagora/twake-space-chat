@@ -20,6 +20,17 @@ const ESM_PACKAGES = [
   '@linagora/twake-embed'
 ]
 
+const swc = parser => [
+  '@swc/jest',
+  {
+    jsc: {
+      parser,
+      target: 'es2022',
+      transform: { react: { runtime: 'automatic' } }
+    }
+  }
+]
+
 /** @type {import('jest').Config} */
 export default {
   testEnvironment: 'node',
@@ -38,7 +49,9 @@ export default {
   testMatch: ['**/*.spec.{ts,tsx}'],
   testPathIgnorePatterns: ['/node_modules/', '\\.integration\\.spec\\.ts$'],
   transform: {
-    '^.+\\.[cm]?[jt]sx?$': ['ts-jest', { tsconfig: 'tsconfig.jest.json' }]
+    '^.+\\.[cm]?ts$': swc({ syntax: 'typescript' }),
+    '^.+\\.tsx$': swc({ syntax: 'typescript', tsx: true }),
+    '^.+\\.[cm]?jsx?$': swc({ syntax: 'ecmascript', jsx: true })
   },
   transformIgnorePatterns: [`/node_modules/(?!(${ESM_PACKAGES.join('|')})/)`],
   moduleNameMapper: {

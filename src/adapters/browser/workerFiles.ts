@@ -1,6 +1,6 @@
-import { WORKER_FILES_META } from '@/domain/workerFilesMeta'
 import { ignoreExpected } from '@/domain/expected'
 import { STORAGE_KEYS } from '@/domain/extensions'
+import { WORKER_FILES_META } from '@/domain/workerFilesMeta'
 
 // The worker discovers its chunks one after the other, and the wasm last, once
 // the homeserver has answered. The page fetches them together into the HTTP

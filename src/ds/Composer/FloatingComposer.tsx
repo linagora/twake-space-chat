@@ -9,9 +9,9 @@ import { Box } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
 
+import { COMPOSER_FLOATS_ATTR, COMPOSER_HEIGHT_VAR } from '../Timeline/Timeline'
 import { useIsPhone } from './rowButton'
 import { type ComposerLayout } from './types'
-import { COMPOSER_FLOATS_ATTR, COMPOSER_HEIGHT_VAR } from '../Timeline/Timeline'
 
 export function useIsFloating(_layout: ComposerLayout): boolean {
   return true

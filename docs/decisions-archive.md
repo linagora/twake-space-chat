@@ -5330,6 +5330,10 @@ Clément: a message often takes about a second to show or be sent, in a room in 
 
 As in Messenger, 4 px between the avatar and the bubble of a message, in place of 8; the « … » keeps its 8 px from the bubble, and the reactions under it follow the avatar.
 
+## D498. TypeScript 6, not 7 yet (asked by Clément, 2026-10-29; replaced by D973)
+
+The app moves to TypeScript 6.0. TypeScript 7 (the compiler written in Go) waits: `ts-jest` (`<7`) and `typescript-eslint` (`<6.1.0`) do not accept it yet, and `npm ci` fails on it (Dependabot PR 832, closed). With 6.0: the types of Rsbuild declare the stylesheets imported for their side effect, the tests compile with `moduleResolution: bundler` (`node10` is deprecated) and an explicit `rootDir`. The `e2e/` package keeps its own TypeScript.
+
 ## D499. Only one emoji alone is drawn big; several keep their bubble (asked by Clément, 2026-10-29)
 
 Updates D226. A text message made of one emoji and nothing else is drawn at 48 px without bubble colour, shadow or tail, as Twake Chat mobile does (`isJumboEmoji`). Two emoji or more, alone or not, are an ordinary message in its bubble, at the size of the text.
@@ -5571,6 +5575,15 @@ On a long list (many categories, a large account) the capped box of a category (
 ## D539. Only what the user writes reads a room, not a space link (asked by Clément, 2026-10-31)
 
 A room with unread messages lost its count as soon as the user put it in a space. The SDK makes up a read receipt at every event the user sends, a state event as well (`m.space.parent`, a new name, topic or power levels), and `ownReadEventIds` took it as a real one. Now that made-up receipt counts only when it points at a message the user wrote (`isShownMessage`); the real receipts, public and private, are unchanged. A state event of the user reads nothing, in the main timeline and in the threads.
+
+## D541. Oxlint runs the type-aware lint, ESLint the rest (asked by Clément, 2026-11-01; replaced by D973)
+
+The lint took 4 min 15 of the 5 min 30 of a pull request check: the type-aware rules of typescript-eslint parse the whole project.
+
+- `npm run lint` runs Oxlint (`.oxlintrc.json`, type-aware through `oxlint-tsgolint`), then ESLint. Oxlint takes every rule it implements, `no-unnecessary-condition` and `prefer-optional-chain` included; Prettier and the TanStack Query rules run in it as JS plugins.
+- ESLint parses without the types and keeps what Oxlint lacks: `no-restricted-syntax`, `no-restricted-imports` by folder (Oxlint takes no `ignores` in an override), `react-hooks/exhaustive-deps` with its baseline `eslint-suppressions.json` (#742), and the import order. `eslint-plugin-oxlint` turns off in ESLint what Oxlint runs.
+- Locally: about 6 s for Oxlint and 10 s for ESLint, in place of 4 minutes.
+- Oxlint now sees one deprecated option, `e2ee` of livekit-client: kept, as `encryption` also encrypts the data channel of the call.
 
 ## D542. The card of a space lists its channels, and a new space comes with General (asked by Clément, 2026-11-02; completes D170; updated by D729: the channel is named like the space)
 

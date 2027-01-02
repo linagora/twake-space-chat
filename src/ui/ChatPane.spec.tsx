@@ -49,8 +49,8 @@ import {
   typeInto
 } from '@/test/chatPaneSpec'
 import { hoverOn } from '@/test/engageMessage'
-import { type InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryCalendarAvailability } from '@/test/fakes/InMemoryCalendarAvailability'
+import { type InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryPresence } from '@/test/fakes/InMemoryPresence'
 import { formatShortDate } from '@/ui/format'
 import { setRoomSearchMatches } from '@/ui/roomSearchMatches'

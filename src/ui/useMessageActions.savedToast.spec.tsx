@@ -10,10 +10,10 @@ import { aMessage } from '@/test/builders'
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { withToasts } from '@/test/withToasts'
 
+import en from '../locales/en.json'
 import { ActivityScreen } from './ActivityScreen'
 import { chatKeys } from './queries'
 import { useMessageActions } from './useMessageActions'
-import en from '../locales/en.json'
 
 interface FakeLocation {
   pathname: string

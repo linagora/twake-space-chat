@@ -13,6 +13,7 @@ import {
   useTheme
 } from '@linagora/twake-mui'
 
+import { IconAction } from '../IconAction/IconAction'
 import {
   COARSE_EDGES,
   EDGES,
@@ -22,7 +23,6 @@ import {
   type CallWindowRect,
   type WindowDragCallbacks
 } from './windowDrag'
-import { IconAction } from '../IconAction/IconAction'
 
 export interface CallWindowMark {
   x: number

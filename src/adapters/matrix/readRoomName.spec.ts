@@ -1,4 +1,5 @@
 import { EventTimeline, EventType, MatrixEvent, type Room } from 'matrix-js-sdk'
+
 import { readRoomName } from './readMessages'
 import { makeRoom, ME, ROOM_ID } from './testing'
 

@@ -11,10 +11,6 @@
   ],
   "ignoreDependencies": [
     // The perf bench (scripts/perf-bench) drives the browser of the e2e package
-    "playwright-core",
-    // Loaded by oxlint (.oxlintrc.json jsPlugins), which knip does not read; comes with eslint-config-cozy-app
-    "eslint-plugin-prettier",
-    // Comes with eslint-config-cozy-app; an explicit devDependency fails npm's peer check on ESLint 10 (eslint.config.js)
-    "eslint-plugin-react-hooks"
+    "playwright-core"
   ]
 }

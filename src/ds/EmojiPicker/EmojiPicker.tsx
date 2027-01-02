@@ -14,8 +14,8 @@ import { hasCommandModifier } from '@/ds/commandModifier'
 import { CAN_HOVER } from '@/ds/hover'
 import { skipOffScreen } from '@/ds/skipOffScreen'
 
-import { PICKER_SIZE } from './PickerPlaceholder'
 import { SearchField } from '../SearchField/SearchField'
+import { PICKER_SIZE } from './PickerPlaceholder'
 
 export interface EmojiCategory {
   label: string

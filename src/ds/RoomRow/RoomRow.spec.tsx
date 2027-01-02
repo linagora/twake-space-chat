@@ -2,6 +2,8 @@
 import { cleanup, screen, type RenderResult } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
+import { Icon, Lightbulb } from '@linagora/twake-icons'
+
 import {
   BLUE,
   GREY,
@@ -15,8 +17,6 @@ import { px } from '@/test/cssPx'
 import { isolatesText } from '@/test/isolatesText'
 import { transitionsOf } from '@/test/motion'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
-
-import { Icon, Lightbulb } from '@linagora/twake-icons'
 
 import { GroupsFilled, PublicFilled, WorkspacesFilled } from '../icons'
 import { EASE_OUT } from '../motion'

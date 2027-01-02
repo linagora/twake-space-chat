@@ -7,10 +7,10 @@ import { Alert, Button } from '@linagora/twake-mui'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { Videocam } from '@/ds/icons'
 
+import { useIsReadOnly } from '../takeOver'
 import { useI18n } from '../useI18n'
 import { PreCallDialog } from './PreCallDialog'
 import { useCall, useFrameState, useIsInCall } from './useCall'
-import { useIsReadOnly } from '../takeOver'
 
 export function usePreCall(
   roomId: string,

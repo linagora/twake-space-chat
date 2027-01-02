@@ -5,8 +5,8 @@ import { Box } from '@linagora/twake-mui'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
-import { CallLine, type CallLineProps } from './CallLine'
 import { MessageBubble } from '../MessageBubble/MessageBubble'
+import { CallLine, type CallLineProps } from './CallLine'
 
 const render = (props: Partial<CallLineProps> = {}): void => {
   renderWithTheme(

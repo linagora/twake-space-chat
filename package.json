@@ -10,9 +10,9 @@
     "budget": "node scripts/check-budgets.mjs",
     "test": "jest",
     "test:integration": "jest --config jest.integration.config.js",
-    "lint": "oxlint && eslint . && scripts/check-agents-refs.sh",
+    "lint": "oxlint && rslint --suppressions-location eslint-suppressions.json && scripts/check-agents-refs.sh",
     "knip": "knip --include files,dependencies,unlisted",
-    "lint:fix": "oxlint --fix && eslint . --fix",
+    "lint:fix": "oxlint --fix && rslint --suppressions-location eslint-suppressions.json --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
@@ -60,9 +60,12 @@
     "web-vitals": "6.2.3"
   },
   "devDependencies": {
-    "@rsbuild/core": "^2.3.10",
-    "@rsbuild/plugin-react": "^2.1.1",
+    "@linagora/twake-rsbuild-config": "^1.0.0",
+    "@rsbuild/core": "^2.4.0",
+    "@rslint/core": "0.11.2",
     "@sentry/bundler-plugins": "^11.27.0",
+    "@swc/core": "^1.16.32",
+    "@swc/jest": "^0.2.39",
     "@tanstack/eslint-plugin-query": "^5.108.7",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
@@ -71,11 +74,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "eslint": "^10.17.0",
-    "eslint-config-cozy-app": "^7.1.1",
-    "eslint-plugin-jest": "^29.17.5",
-    "eslint-plugin-jsx-a11y-x": "^0.2.1",
-    "eslint-plugin-oxlint": "^1.98.0",
+    "eslint-plugin-prettier": "^5.5.7",
     "fake-indexeddb": "^6.2.9",
     "fast-check": "^4.11.0",
     "jest": "^30.5.2",
@@ -86,9 +85,7 @@
     "oxlint-tsgolint": "^7.0.2006",
     "patch-package": "^8.0.1",
     "prettier": "^3.10.3",
-    "ts-jest": "^29.4.15",
-    "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0"
+    "typescript": "~7.0.2"
   },
   "overrides": {
     "cozy-interapp": {

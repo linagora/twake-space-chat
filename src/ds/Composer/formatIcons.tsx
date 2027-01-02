@@ -1,5 +1,5 @@
-import { type TextFormat } from './applyFormat'
 import { icon, type SvgIcon } from '../icons'
+import { type TextFormat } from './applyFormat'
 
 export const FORMAT_ICONS: Record<TextFormat, SvgIcon> = {
   bold: icon(

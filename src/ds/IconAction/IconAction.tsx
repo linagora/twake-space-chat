@@ -34,8 +34,12 @@ function splitPlacement(sx: ButtonSx): {
   if (!isStyleObject(sx)) return { box: {}, button: sx }
   const entries = Object.entries(sx)
   return {
-    box: Object.fromEntries(entries.filter(([key]) => PLACEMENT.test(key))),
-    button: Object.fromEntries(entries.filter(([key]) => !PLACEMENT.test(key)))
+    box: Object.fromEntries<unknown>(
+      entries.filter(([key]) => PLACEMENT.test(key))
+    ),
+    button: Object.fromEntries<unknown>(
+      entries.filter(([key]) => !PLACEMENT.test(key))
+    )
   }
 }
 

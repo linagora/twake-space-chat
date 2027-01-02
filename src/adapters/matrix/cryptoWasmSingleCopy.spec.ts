@@ -1,5 +1,5 @@
-import { createRequire } from 'node:module'
 import { realpathSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
 const WASM = '@matrix-org/matrix-sdk-crypto-wasm'

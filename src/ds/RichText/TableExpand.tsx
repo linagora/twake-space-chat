@@ -4,11 +4,11 @@ import { createPortal } from 'react-dom'
 import { Icon } from '@linagora/twake-icons'
 import { Box } from '@linagora/twake-mui'
 
-import { ExpandWindow } from './ExpandWindow'
-import { formattedStyles } from './formattedStyles'
 import { IconAction } from '../IconAction/IconAction'
 import { OpenInFull } from '../icons'
 import { messageText } from '../text'
+import { ExpandWindow } from './ExpandWindow'
+import { formattedStyles } from './formattedStyles'
 
 export interface TableExpandLabels {
   buttonLabel: string
