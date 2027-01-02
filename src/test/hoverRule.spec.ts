@@ -32,25 +32,28 @@ interface Reported {
 }
 
 function lintSamples(): Record<string, Reported> {
-  const script = `
-    import { ESLint } from 'eslint'
+  // CommonJS with import(): the worker of Rslint inherits the flags of node,
+  // and refuses --input-type
+  const script = `(async () => {
+    const { Rslint } = await import('@rslint/core')
     const samples = JSON.parse(process.env.SAMPLES)
-    const eslint = new ESLint({ cwd: process.cwd() })
+    const rslint = new Rslint({ cwd: process.cwd() })
     const out = {}
     for (const [name, text] of Object.entries(samples)) {
-      const [result] = await eslint.lintText(text, {
+      const [result] = await rslint.lintText(text, {
         filePath: 'src/ds/Sample/Sample.tsx'
       })
       out[name] = {
-        fatal: result.messages.some(m => m.fatal),
+        fatal: result.messages.some(m => m.ruleId?.startsWith('TypeScript(')),
         hover: result.messages
           .filter(m => m.severity === 2 && /hover/i.test(m.message))
           .map(m => m.message)
       }
     }
+    await rslint.close()
     console.log(JSON.stringify(out))
-  `
-  const run = spawnSync('node', ['--input-type=module', '-e', script], {
+  })()`
+  const run = spawnSync('node', ['-e', script], {
     cwd: join(__dirname, '../..'),
     env: { ...process.env, SAMPLES: JSON.stringify(SAMPLES) },
     encoding: 'utf8',

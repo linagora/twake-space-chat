@@ -45,7 +45,7 @@ No `ponytail:` comments.
   names and moved to the stable one once merged. A deviation is a `Dnn` with
   its reason and risk. State of the app:
   `docs/research/matrix-spec-audit-2026-10-28.md`.
-- **Layers** (ESLint enforces them): only `src/adapters/matrix/` imports
+- **Layers** (Rslint enforces them): only `src/adapters/matrix/` imports
   `matrix-js-sdk`, only `adapters/livekit/` imports `livekit-client`; screens
   call the use cases of `ChatApp` (`src/app/createChatApp.ts`), never an
   adapter. No file imports `posthog-js`.
@@ -131,10 +131,11 @@ in your final reply, not in the diff.
 npm run lint && npm run knip && npm run format:check && npm run typecheck
 ```
 
-Quality gates as a ratchet (D582): ESLint `complexity` 10 and `max-lines` 300
+Quality gates as a ratchet (D582): Rslint `complexity` 10 and `max-lines` 300
 on production code in `src/`, today's sites frozen in
 `eslint-suppressions.json`, which may only shrink. Fix a frozen site, then
-`npx eslint . --prune-suppressions`; never add one.
+`npx rslint --suppressions-location eslint-suppressions.json --prune-suppressions`;
+never add one.
 
 ## Release
 

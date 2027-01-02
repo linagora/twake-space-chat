@@ -1,12 +1,4 @@
-import query from '@tanstack/eslint-plugin-query'
-import { defineConfig } from 'eslint/config'
-import cozyBasics from 'eslint-config-cozy-app/basics'
-import jest from 'eslint-plugin-jest'
-import jsxA11y from 'eslint-plugin-jsx-a11y-x'
-import oxlint from 'eslint-plugin-oxlint'
-// eslint-disable-next-line import/no-extraneous-dependencies -- comes with eslint-config-cozy-app; an explicit devDependency fails npm's peer check on ESLint 10
-import reactHooks from 'eslint-plugin-react-hooks'
-import tseslint from 'typescript-eslint'
+import { defineConfig, globals } from '@rslint/core'
 
 import ratchets from './scripts/eslint-ratchets.js'
 
@@ -152,7 +144,10 @@ const BARE_HOVER = {
     "A bare ':hover' stays on after a tap on a touch screen: put it under [CAN_HOVER] of src/ds/hover.ts, or reset it under [CANNOT_HOVER] (a MUI button). Deliberate: eslint-disable-next-line with the reason."
 }
 
+// A failure that vanishes leaves nothing to read in the field (issue 738):
+// use the error (report it, map it to a code with its cause) or say why it
 // is expected. The sites older than the rule are in eslint-suppressions.json,
+// which can only shrink.
 const SILENT_CATCH = [
   {
     selector: 'CatchClause[param=null]',
@@ -167,23 +162,78 @@ const SILENT_CATCH = [
   }
 ]
 
-export default defineConfig(
+// Rslint runs the rules Oxlint does not (.oxlintrc.json holds the typed
+// rules, jsx-a11y, jest, prettier and TanStack Query)
+const config = [
   {
     ignores: [
-      'dist/',
-      'coverage/',
-      'node_modules/',
-      'e2e/',
-      '.claude/',
-      '.worktrees/'
+      'dist/**',
+      'coverage/**',
+      'node_modules/**',
+      'e2e/**',
+      '.claude/**',
+      '.worktrees/**'
     ]
   },
 
-  ...cozyBasics,
+  {
+    plugins: ['import', 'promise'],
+    settings: { 'import/internal-regex': '^@/' },
+    rules: {
+      'no-dupe-args': 'error',
+      'no-octal': 'error',
+      'no-useless-assignment': 'error',
+      'promise/no-return-in-finally': 'warn',
+      'import/no-extraneous-dependencies': 'error',
+      'import/order': [
+        'warn',
+        {
+          alphabetize: { order: 'asc' },
+          groups: [
+            'builtin',
+            'external',
+            'internal',
+            ['parent', 'sibling', 'index']
+          ],
+          pathGroups: [
+            {
+              pattern: '{cozy-*,cozy-*/**,twake-*,twake-*/**,@linagora/**}',
+              group: 'external',
+              position: 'after'
+            },
+            {
+              pattern: '**/*.styles',
+              group: 'index',
+              position: 'after'
+            }
+          ],
+          distinctGroup: true,
+          pathGroupsExcludedImportTypes: [
+            '{cozy-*,cozy-*/**,twake-*,twake-*/**,@linagora/**}'
+          ],
+          'newlines-between': 'always',
+          warnOnUnassignedImports: true
+        }
+      ]
+    }
+  },
+  {
+    plugins: { ratchets },
+    rules: { 'ratchets/spaced-comment': 'error' }
+  },
 
-  ...query.configs['flat/recommended'],
-
-  { settings: { 'import/internal-regex': '^@/' } },
+  {
+    files: ['**/*.{js,mjs,cjs}'],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.jest,
+        ...globals.node,
+        ...globals.es2021
+      }
+    },
+    rules: { 'no-undef': 'error' }
+  },
 
   {
     files: ['src/**/*.{ts,tsx}', 'public/**/*.js'],
@@ -202,43 +252,25 @@ export default defineConfig(
 
   {
     files: ['**/*.{ts,tsx}'],
-    extends: [...tseslint.configs.strict, ...tseslint.configs.stylistic],
     rules: {
-      'no-unused-vars': 'off',
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }
-      ],
-      '@typescript-eslint/explicit-function-return-type': [
-        'error',
-        {
-          allowExpressions: true,
-          allowTypedFunctionExpressions: true,
-          allowHigherOrderFunctions: true
-        }
-      ],
-      '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
-      '@typescript-eslint/consistent-type-imports': [
-        'error',
-        { fixStyle: 'inline-type-imports' }
-      ],
-      eqeqeq: ['error', 'always'],
-      'no-console': ['error', { allow: ['info', 'warn', 'error'] }],
+      'no-var': 'error',
+      'prefer-const': 'error',
+      'prefer-rest-params': 'error',
+      'prefer-spread': 'error',
       'no-restricted-syntax': ['error', ...FORBIDDEN_SYNTAX]
     }
   },
 
   {
+    // Hooks rules (#742). Today's exhaustive-deps violations are frozen in
     // eslint-suppressions.json, which may only shrink (scripts/check-suppressions.mjs).
     files: ['src/**/*.{ts,tsx}'],
-    plugins: { 'react-hooks': reactHooks },
-    rules: {
-      'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'error'
-    }
+    plugins: ['react-hooks'],
+    rules: { 'react-hooks/exhaustive-deps': 'error' }
   },
 
   {
+    // Quality gates (D582), a ratchet: today's sites are frozen in
     // eslint-suppressions.json, which may only shrink (scripts/check-suppressions.mjs).
     files: ['src/**/*.{ts,tsx}'],
     ignores: [
@@ -256,6 +288,7 @@ export default defineConfig(
   },
 
   {
+    // Ratchets of issues 737, 739 and 743: today's sites are frozen in
     // eslint-suppressions.json, which may only shrink. Production code only.
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/test/**', '**/*.spec.{ts,tsx}'],
@@ -305,9 +338,7 @@ export default defineConfig(
 
   {
     files: ['src/ui/**/*.tsx', 'src/app/**/*.tsx'],
-    plugins: { 'jsx-a11y-x': jsxA11y },
     rules: {
-      ...jsxA11y.configs.strict.rules,
       'no-restricted-syntax': [
         'error',
         ...FORBIDDEN_SYNTAX,
@@ -445,10 +476,6 @@ export default defineConfig(
   },
 
   {
-    files: ['src/ui/queries.ts'],
-    rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
-  },
-  {
     files: ['src/ds/**/*.{ts,tsx}'],
     ignores: ['**/*.spec.{ts,tsx}'],
     rules: {
@@ -464,24 +491,13 @@ export default defineConfig(
     rules: { 'no-restricted-syntax': ['error', ...BASE_SYNTAX] }
   },
   {
-    files: ['rsbuild.config.ts', 'jest*.config.js'],
+    files: ['rsbuild.config.ts', 'jest*.config.js', 'rslint.config.mjs'],
     rules: { 'no-restricted-syntax': 'off' }
   },
 
   {
-    // eslint-config-cozy-app already registers the jest plugin
     files: ['**/*.spec.ts'],
-    rules: {
-      ...jest.configs['flat/recommended'].rules,
-      'jest/no-restricted-matchers': [
-        'error',
-        {
-          toMatchSnapshot: 'No snapshot tests (twake-frontend-testing).',
-          toMatchInlineSnapshot: 'No snapshot tests (twake-frontend-testing).'
-        }
-      ],
-      'no-restricted-imports': 'off'
-    }
+    rules: { 'no-restricted-imports': 'off' }
   },
   {
     files: ['src/ds/**/*.{ts,tsx}'],
@@ -504,8 +520,7 @@ export default defineConfig(
   {
     files: ['src/adapters/**/integration/*.ts'],
     rules: { 'no-restricted-imports': 'off' }
-  },
+  }
+]
 
-  ...oxlint.buildFromOxlintConfigFile('./.oxlintrc.json'),
-  { linterOptions: { reportUnusedDisableDirectives: 'off' } }
-)
+export default defineConfig(config)
