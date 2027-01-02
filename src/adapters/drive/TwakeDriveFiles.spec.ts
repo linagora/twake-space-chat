@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 import { waitFor } from '@testing-library/react'
+
 import Intents from 'cozy-interapp'
 
 import { TwakeDriveFiles } from './TwakeDriveFiles'

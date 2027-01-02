@@ -14,9 +14,9 @@ import { Mic } from '@/ds/icons'
 import { prefersReducedMotion } from '@/ds/motion'
 import { tabularNums } from '@/ds/text'
 
+import { wallpaper } from '../wallpaper'
 import { RoundButton } from './RoundButton'
 import { useRecordingFrames } from './useRecordingFrames'
-import { wallpaper } from '../wallpaper'
 
 const blink = keyframes`50% { opacity: 0.35; }`
 

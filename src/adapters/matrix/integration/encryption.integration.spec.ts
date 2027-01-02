@@ -6,11 +6,11 @@ import { createChatApp, type ChatApp } from '@/app/createChatApp'
 import { type SetUpRecoveryResult } from '@/application/ports/Encryption'
 import { type DeviceSecurity } from '@/domain/encryption'
 
-import { chatPorts } from './chatPorts'
-import { registerUser } from './registerUser'
 import { type MatrixCredentials } from '../matrixLogin'
 import { startMatrixChat, type MatrixChat } from '../startMatrixChat'
+import { chatPorts } from './chatPorts'
 import { waitFor } from './chatUsers'
+import { registerUser } from './registerUser'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 const USER = `carol${String(Date.now())}`

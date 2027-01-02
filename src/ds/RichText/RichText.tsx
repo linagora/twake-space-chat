@@ -3,6 +3,8 @@ import { type MouseEvent, type ReactElement, useEffect, useState } from 'react'
 import { Copy, Icon, Telephone } from '@linagora/twake-icons'
 import { Box, ListItemIcon, Menu, MenuItem } from '@linagora/twake-mui'
 
+import { Highlight } from '../Highlight/Highlight'
+import { findMatches } from '../Highlight/findMatches'
 import { useCodeExpandPre } from './CodeExpand'
 import { EmailAddress, type EmailLinks, useEmailLinks } from './EmailLinks'
 import { Expansions } from './Expansions'
@@ -20,8 +22,6 @@ import {
   roomMentionStyles
 } from './roomMention'
 import { sanitizeMessageHtml } from './sanitizeMessageHtml'
-import { Highlight } from '../Highlight/Highlight'
-import { findMatches } from '../Highlight/findMatches'
 
 export interface RichTextProps {
   html: string | null

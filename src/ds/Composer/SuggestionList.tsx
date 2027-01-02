@@ -4,8 +4,8 @@ import { Box, Paper, Popper } from '@linagora/twake-mui'
 
 import { CAN_HOVER } from '@/ds/hover'
 
-import { type ComposerSuggestion } from './types'
 import { Highlight } from '../Highlight/Highlight'
+import { type ComposerSuggestion } from './types'
 
 const modifiers = [
   { name: 'offset', options: { offset: [0, 8] } },

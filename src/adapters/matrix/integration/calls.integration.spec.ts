@@ -8,9 +8,9 @@ import {
 import { DEFAULT_CALL_CHOICE } from '@/domain/call'
 import { InMemoryCallMedia } from '@/test/fakes/InMemoryCalls'
 
+import { MatrixCalls } from '../MatrixCalls'
 import { chatPorts } from './chatPorts'
 import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
-import { MatrixCalls } from '../MatrixCalls'
 
 const RUN = String(Date.now())
 const FOCUS = 'http://127.0.0.1:3001/_twake/v1/video_call'

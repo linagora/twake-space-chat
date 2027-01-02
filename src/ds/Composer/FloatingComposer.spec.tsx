@@ -4,8 +4,8 @@ import { useState, type ReactElement } from 'react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
-import { FloatingComposer, useIsFloating } from './FloatingComposer'
 import { DensityProvider } from '../Density/Density'
+import { FloatingComposer, useIsFloating } from './FloatingComposer'
 
 const FLOATS = 'data-composer-floats'
 const HEIGHT = '--composer-height'

@@ -5,10 +5,10 @@ import { join } from 'node:path'
 import { EventType } from 'matrix-js-sdk'
 import { type MSC3575SlidingSyncRequest } from 'matrix-js-sdk/lib/sliding-sync'
 
-import { startUser, waitFor, type ChatUser } from './chatUsers'
-import { registerUser } from './registerUser'
 import { ROOM_LIST } from '../MatrixRoomListReader'
 import { ROOM_INDEX_CONNECTION } from '../roomIndex'
+import { startUser, waitFor, type ChatUser } from './chatUsers'
+import { registerUser } from './registerUser'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 const RUN = Date.now().toString(36)

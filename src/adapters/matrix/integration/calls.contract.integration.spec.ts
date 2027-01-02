@@ -1,7 +1,7 @@
 import { describeCallsContract } from '@/application/ports/contracts/Calls.contract'
 
-import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
 import { MatrixCalls } from '../MatrixCalls'
+import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
 
 const RUN = String(Date.now())
 const FOCUS = 'http://127.0.0.1:3001/_twake/v1/video_call'

@@ -3,10 +3,10 @@ import { createClient } from 'matrix-js-sdk'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
 
-import { chatPorts } from './chatPorts'
-import { registerUser } from './registerUser'
 import { type MatrixCredentials } from '../matrixLogin'
 import { startMatrixChat, type MatrixChat } from '../startMatrixChat'
+import { chatPorts } from './chatPorts'
+import { registerUser } from './registerUser'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 const USER = `dave${String(Date.now())}`

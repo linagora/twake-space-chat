@@ -8,9 +8,9 @@ import { makeCallControls } from '@/application/useCases/calls'
 import { DEFAULT_CALL_CHOICE } from '@/domain/call'
 import { InMemoryCallMedia } from '@/test/fakes/InMemoryCalls'
 
+import { MatrixCalls } from '../MatrixCalls'
 import { chatPorts } from './chatPorts'
 import { makeSharedRoom, startUser, waitFor, type ChatUser } from './chatUsers'
-import { MatrixCalls } from '../MatrixCalls'
 
 const RUN = String(Date.now())
 

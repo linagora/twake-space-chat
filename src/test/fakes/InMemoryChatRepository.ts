@@ -41,8 +41,8 @@ import {
   type UploadProgress
 } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
-import { readComposerStyle, type ComposerStyle } from '@/domain/composerStyle'
 import { type BotScopes } from '@/domain/botScopes'
+import { readComposerStyle, type ComposerStyle } from '@/domain/composerStyle'
 import { type DeletedChats } from '@/domain/deletedChats'
 import {
   withDismissedQuestion,

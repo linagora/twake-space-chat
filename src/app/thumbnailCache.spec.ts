@@ -1,5 +1,4 @@
 import '../../public/media-auth.js'
-
 import { thumbnailStoreName } from './thumbnailCache'
 
 const worker = globalThis as typeof globalThis & {

@@ -1,7 +1,6 @@
 import 'fake-indexeddb/auto'
 import { createClient } from 'matrix-js-sdk'
 
-import { registerUser } from './registerUser'
 import { type MatrixCredentials } from '../matrixLogin'
 import { abandonDevice, rekeyDevice } from '../rekeyDevice'
 import {
@@ -10,6 +9,7 @@ import {
   startMatrixChat
 } from '../startMatrixChat'
 import { cryptoStoreExists } from '../storeKey'
+import { registerUser } from './registerUser'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 const PASSWORD = 'password'

@@ -10,9 +10,9 @@ import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 import { withToasts } from '@/test/withToasts'
 
+import en from '../locales/en.json'
 import { MessageItem } from './MessageItem'
 import { type MessageActions } from './useMessageActions'
-import en from '../locales/en.json'
 
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), () => undefined],

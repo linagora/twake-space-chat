@@ -10,8 +10,8 @@ import { aMessage } from '@/test/builders'
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { withToasts } from '@/test/withToasts'
 
-import { useMessageActions } from './useMessageActions'
 import en from '../locales/en.json'
+import { useMessageActions } from './useMessageActions'
 
 jest.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/rooms/!r', search: '', hash: '' }),

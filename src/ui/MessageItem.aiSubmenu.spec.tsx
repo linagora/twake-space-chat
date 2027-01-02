@@ -8,10 +8,10 @@ import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
-import { MessageItem } from './MessageItem'
-import { type MessageActions } from './useMessageActions'
 import en from '../locales/en.json'
 import fr from '../locales/fr.json'
+import { MessageItem } from './MessageItem'
+import { type MessageActions } from './useMessageActions'
 
 jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), () => undefined],

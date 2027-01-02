@@ -21,9 +21,9 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { withToasts } from '@/test/withToasts'
 
+import en from '../locales/en.json'
 import { ChatAppProvider } from './chatAppContext'
 import { useDrivePicker } from './useDrivePicker'
-import en from '../locales/en.json'
 
 const mockDialog = { isBroken: false }
 jest.mock('@/ds/IntentDialog/IntentDialog', () => {

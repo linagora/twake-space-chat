@@ -6,8 +6,8 @@ import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
 
 import { buildCreateRoomOptions } from '../MatrixRoomManagement'
-import { registerUser } from './registerUser'
 import { startMatrixChat, type MatrixChat } from '../startMatrixChat'
+import { registerUser } from './registerUser'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 const PASSWORD = 'password'

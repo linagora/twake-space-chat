@@ -4,9 +4,9 @@ import { screen } from '@testing-library/react'
 import { declared, rulesForReducedTransparency } from '@/test/cssRules'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
-import { EmptyConversation } from './EmptyConversation'
 import { CenteredState } from '../CenteredState/CenteredState'
 import { EmptyState } from '../EmptyState/EmptyState'
+import { EmptyConversation } from './EmptyConversation'
 
 const cardOf = (text: string): HTMLElement => {
   const card = screen.getByText(text).parentElement

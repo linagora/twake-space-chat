@@ -1,3 +1,4 @@
+import { APP_VERSION, BUILD_ID } from './config'
 import * as errorReporting from './errorReporting'
 import {
   resetErrorReporting,
@@ -5,7 +6,6 @@ import {
   reportDiagnostic,
   startErrorReporting
 } from './errorReporting'
-import { APP_VERSION, BUILD_ID } from './config'
 
 const config = {
   dsn: 'https://key@sentry.test/7',

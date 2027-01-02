@@ -10,10 +10,10 @@ import {
 import { Check, Copy, Icon } from '@linagora/twake-icons'
 import { Box } from '@linagora/twake-mui'
 
-import { ExpandWindow } from './ExpandWindow'
 import { IconAction } from '../IconAction/IconAction'
 import { LiveStatus } from '../LiveStatus/LiveStatus'
 import { OpenInFull } from '../icons'
+import { ExpandWindow } from './ExpandWindow'
 
 const COPIED_MS = 2000
 

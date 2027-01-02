@@ -5,8 +5,8 @@ import { type ReactNode } from 'react'
 import { I18nProvider } from '@/app/i18n'
 import { type SupportedLanguage } from '@/app/languages'
 
-import { describeBusy } from './useStatus'
 import { type Translate, useI18n } from './useI18n'
+import { describeBusy } from './useStatus'
 
 const UNTIL = Date.UTC(2026, 11, 10, 15, 0)
 

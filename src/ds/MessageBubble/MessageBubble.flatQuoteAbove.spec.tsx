@@ -1,8 +1,8 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen } from '@testing-library/react'
 
-import { nameOf } from '@/test/replyQuote'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { nameOf } from '@/test/replyQuote'
 
 import { MessageBubble, type MessageBubbleProps } from './MessageBubble'
 

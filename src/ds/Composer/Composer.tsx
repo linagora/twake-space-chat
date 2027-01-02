@@ -18,6 +18,9 @@ import { hasCommandModifier } from '@/ds/commandModifier'
 import { typedTextSize } from '@/ds/rem'
 import { oneLine } from '@/ds/text'
 
+import { isImeEnter, isSubmitEnter } from '../imeEnter'
+import { arriving, EASE_OUT } from '../motion'
+import { wallpaper } from '../wallpaper'
 import { AttachMenu } from './AttachMenu'
 import { AttachmentStrip, type ComposerAttachments } from './AttachmentStrip'
 import {
@@ -60,9 +63,6 @@ import { useCollapsedOnPhone } from './useCollapsedOnPhone'
 import { useFormatting } from './useFormatting'
 import { usePlusMenu } from './usePlusMenu'
 import { useSuggestions } from './useSuggestions'
-import { isImeEnter, isSubmitEnter } from '../imeEnter'
-import { arriving, EASE_OUT } from '../motion'
-import { wallpaper } from '../wallpaper'
 
 export type { ComposerSuggestion, ComposerTrigger }
 
